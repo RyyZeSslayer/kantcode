@@ -1,3 +1,4 @@
+import {addDemoCases} from './demoCases.js';
 const organization = 'УК «Северный квартал»';
 const storageKey = 'pulse.demo.v1';
 const initialDate = '2026-12-03T11:00:00+02:00';
@@ -30,8 +31,13 @@ const seedEvents = [
 ].map(([time,actor,type,description]) => ({time: time+':00+02:00',actor,type,description,id:'P-024'}));
 function loadDemo() {
   const saved = localStorage.getItem(storageKey);
-  if(saved) return JSON.parse(saved);
-  return {problems:seeds,events:seedEvents,imports:[],drafts:{},letters:[],rules:{accept:3,work:5,repeat:3},role:'uk',clock:initialDate};
+  const db=saved?JSON.parse(saved):{problems:seeds,events:seedEvents,imports:[],drafts:{},letters:[],rules:{accept:3,work:5,repeat:3},role:'uk',clock:initialDate};
+  if(db.demoCasesVersion!==1){
+    const elapsed=db.startedAt?Math.max(0,Date.now()-db.startedAt):0;
+    addDemoCases(db,Date.parse(initialDate)+elapsed,archiveTime);
+    localStorage.setItem(storageKey,JSON.stringify(db));
+  }
+  return db;
 }
 const state = loadDemo();
 export const sessionKey = 'pulse.demo.session';

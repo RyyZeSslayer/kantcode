@@ -24,6 +24,16 @@ async function mediaStore(mode,operation){
 function Attachment({file}){
   const [url,setUrl]=useState('');
   useEffect(()=>{
+    if(file.demoSheet){
+      const canvas=document.createElement('canvas');
+      canvas.width=600;canvas.height=170;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#e2f2ef';ctx.fillRect(0,0,600,170);
+      ctx.fillStyle='#194f4c';ctx.font='bold 24px sans-serif';
+      ctx.fillText('Учебное вложение к отчёту',28,55);
+      ctx.font='18px sans-serif';ctx.fillText(file.name,28,102);
+      setUrl(canvas.toDataURL('image/png'));return;
+    }
     let active=true,link='';
     mediaStore('readonly',s=>s.get(file.key)).then(blob=>{
       if(active && blob){link=URL.createObjectURL(blob);setUrl(link);}

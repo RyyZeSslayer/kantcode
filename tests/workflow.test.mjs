@@ -31,3 +31,23 @@ test('Импорт, сроки УК, повтор после ремонта и �
   assert.equal(resolved.reason,'Повтор после ремонта');
   assert.equal(archiveTime('2026-11-30T12:00:00+02:00'),Date.parse('2027-02-28T12:00:00+02:00'));
 });
+
+test('Демонабор дополняет прежнюю базу один раз и сохраняет старые карточки',async()=>{
+  const {addDemoCases}=await import('../src/demoCases.js');
+  const {archiveTime}=await import('../src/model.js');
+  const old={id:'P-105',status:'work',report:'Собственные данные'};
+  const db={problems:[old],events:[],imports:[],letters:[],rules:{accept:3,work:5}};
+  const now=Date.parse('2026-12-03T11:00:00+02:00');
+  addDemoCases(db,now,archiveTime);
+  const added=db.problems.slice(1);
+  assert.equal(new Set(added.map(p=>p.messages[0].text)).size,30);
+  assert.equal(new Set(db.problems.map(p=>p.id)).size,31);
+  assert.equal(added.filter(p=>p.archivedAt).length,8);
+  assert(added.some(p=>Date.parse(p.visitAt)<now));
+  assert(added.some(p=>Date.parse(p.visitAt)>now));
+  assert(added.some(p=>p.awaitingReview&&p.reports[0].files.length));
+  const once=JSON.stringify(db);
+  addDemoCases(db,now,archiveTime);
+  assert.equal(JSON.stringify(db),once);
+  assert.equal(db.problems[0],old);
+});
