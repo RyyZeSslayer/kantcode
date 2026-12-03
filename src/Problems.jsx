@@ -1,7 +1,7 @@
 import {WorkReport} from './WorkReport.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
-import {role,resolutionTime,activeProblem,recentWindow,byDeadline,address,formatDate,normalize,visibleProblems,visibleEvents,isInspector,statuses} from './model.js';
+import {deadlineLevel,role,resolutionTime,activeProblem,recentWindow,byDeadline,address,formatDate,normalize,visibleProblems,visibleEvents,isInspector,statuses} from './model.js';
 import {Heading,Panel,Link,Table,Badge,Timeline} from './ui.jsx';
 
 const housingCategories=['Протечка кровли','Отопление','Лифт','Мусоропровод','Горячая вода','Холодное водоснабжение','Водоотведение и канализация','Электроснабжение','Освещение подъезда','Вентиляция','Сырость и плесень','Подтопление подвала','Межпанельные швы','Фасад и балконы','Окна и двери подъезда','Лестницы и перила','Домофон','Доступная среда','Уборка подъезда','Вывоз ТКО','Контейнерная площадка','Дворовое освещение','Уборка снега и наледи','Детская площадка','Благоустройство двора','Начисления за ЖКУ'];
@@ -44,7 +44,7 @@ export function Problems({deadlines=false,initialStatus=''}) {
     <FilterPicker label="Сортировка" value={sort} onChange={setSort} options={[...(deadlines?[['deadline','По ближайшему сроку']]:[]),['new','Сначала новые'],['old','Сначала старые']]}/>
     <label className="date-filter">С<input type="date" value={from} min={deadlines?window.start:undefined} max={to|| (deadlines?window.end:undefined)} onChange={e=>setFrom(e.target.value)}/></label>
     <label className="date-filter">По<input type="date" value={to} min={from|| (deadlines?window.start:undefined)} max={deadlines?window.end:undefined} onChange={e=>setTo(e.target.value)}/></label></div></Panel>
-    <Panel title="Группы обращений" sub="Одна строка на проблему. Исходные сообщения доступны в карточке."><Table cols={['№','Проблема и адрес','Обращения','Последнее','Статус','Срок']} rows={matches.map(p=>[<Link to="problem" id={p.id}>{p.id}</Link>,<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,p.messages.length,formatDate(p.messages[0].date),<Badge p={p}/>,formatDate(p.deadline)])} empty="По выбранным фильтрам обращений нет."/>
+    <Panel title="Группы обращений" sub="Одна строка на проблему. Исходные сообщения доступны в карточке."><Table rowClasses={deadlines?matches.map(p=>deadlineLevel(p)):[]} cols={['№','Проблема и адрес','Обращения','Последнее','Статус','Срок']} rows={matches.map(p=>[<Link to="problem" id={p.id}>{p.id}</Link>,<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,p.messages.length,formatDate(p.messages[0].date),<Badge p={p}/>,formatDate(p.deadline)])} empty="По выбранным фильтрам обращений нет."/>
     {!matches.length&&<button className="secondary" onClick={()=>{setCategory('');setQuery('');setStatus('');setFrom('');setTo('');setSort(deadlines?'deadline':'new');}}>Сбросить фильтры</button>}</Panel></>;
 }
 export function Detail({p}) {

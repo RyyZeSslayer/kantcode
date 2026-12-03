@@ -2,15 +2,16 @@ import React,{useEffect,useState,useSyncExternalStore} from 'react';
 import {createRoot} from 'react-dom/client';
 import {appointmentNotice,sessionKey,activeProblem,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
 import {Archive,Deadlines,Problems,Detail} from './Problems.jsx';
-import {Overview,Company,Houses,Supervision,Journal} from './Workspace.jsx';
+import {Overview,Houses,Supervision,Journal} from './Workspace.jsx';
 import {Letters,Imports,Access} from './Operations.jsx';
 import {role} from './model.js';
+import {Notifications} from './Notifications.jsx';
 import '../styles.css';
 const accounts={demo:'Кабинет УК',inspector:'Жилищный надзор'};
 
 const pages=[
   ['overview','▪','Обзор',Overview],['problems','≡','Проблемы',Problems],['deadlines','◷','Ближайшие сроки',Deadlines],['houses','⌂','Дома',Houses],
-  ['supervision','▤','Надзор',Supervision],['company','▣','Кабинет УК',Company],['import','↑','Импорт',Imports],
+  ['supervision','▤','Надзор',Supervision],['import','↑','Импорт',Imports],
   ['letters','✉','Письма',Letters],['journal','≡','История действий',Journal],['archive','▤','Архив решённых задач',Archive],['access','◇','Доступ к данным',Access]
 ];
 const restricted=new Set(['supervision','import','access','letters']);
@@ -39,18 +40,18 @@ function Workspace({logout}){
   const hash=useSyncExternalStore(subscribeRoute,()=>location.hash);
   const [path,query]=hash.slice(1).split('?');
   const [requestedRoute,id]=path.split('/');
-  const route=requestedRoute==='rules'?'':requestedRoute;
+  const route=requestedRoute==='company'?(id?'problem':'problems'):requestedRoute==='rules'?'':requestedRoute;
   const initialStatus=new URLSearchParams(query).get('status') || '';
   const [menu,setMenu]=useState(false);
   const inspector=isInspector();
-  const accessible=pages.filter(([key])=>inspector ? key!=='company' : !restricted.has(key));
-  const home=inspector?'supervision':'company';
+  const accessible=pages.filter(([key])=>inspector || !restricted.has(key));
+  const home=inspector?'supervision':'overview';
   const page=route==='problem'?['problem','','Карточка проблемы',Detail]:accessible.find(([k])=>k===route);
   const [key,,title,Screen]=page || accessible.find(([k])=>k===home);
   const cases=visibleProblems();
-  const visits=cases.filter(c=>c.visitPlannedAt && c.status==='review' && (inspector||c.visitAt));
-  const p=id ? cases.find(c=>c.id===id) : (key==='company' && cases.find(c=>c.status==='pending')) || (key==='letters'?(cases.find(activeProblem)||cases[0]):key==='houses'?cases.find(activeProblem):cases[0]);
-  const unavailable=(!page && !!route) || (['problem','company','houses','letters'].includes(key) && (!p || (key==='problem' && !id)));
+  const visits=inspector?cases.filter(c=>c.visitPlannedAt && c.status==='review'):[];
+  const p=id ? cases.find(c=>c.id===id) : (key==='letters'?(cases.find(activeProblem)||cases[0]):key==='houses'?(cases.find(activeProblem)||cases[0]):cases[0]);
+  const unavailable=(!page && !!route) || (['problem','houses','letters'].includes(key) && (!p || (key==='problem' && !id)));
   useEffect(()=>{
     document.title=title+' · ЖКХ Pulse';setMenu(false);updateDeadlines();window.scrollTo(0,0);
   },[hash,title]);
@@ -64,7 +65,7 @@ function Workspace({logout}){
   <nav aria-label="Рабочие разделы">{accessible.map(([k,glyph,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'problems':key)?'page':undefined}><i aria-hidden="true">{glyph}</i>{label}</a>)}</nav>
   <footer>Калининградская область</footer></aside>
   <div className="shell"><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}>☰</button><div className="breadcrumb">Рабочая панель <span>/</span> {title}</div><span className="demo">Данные для демо</span>
-  <span className="role">{accounts[role()]}</span><button className="logout" onClick={logout}>Выйти</button></header>
+  <Notifications cases={cases}/><span className="role">{accounts[role()]}</span><button className="logout" onClick={logout}>Выйти</button></header>
   <main><div id="view">{visits.some(c=>key!=='problem'||c.id!==id)&&<section aria-label="Уведомления о проверках"><h2>Выездные проверки</h2>{visits.filter(c=>key!=='problem'||c.id!==id).map(c=><p key={c.id}><a href={'#problem/'+c.id}>{c.title} · ул. {c.street}, {c.house}</a> — {c.visitAt?appointmentNotice(c):'требуется назначить дату и время' }</p>)}</section>}{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем →</a></section>:<Screen key={key+'/'+(id||'')+'/'+initialStatus} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
 }
 function App(){

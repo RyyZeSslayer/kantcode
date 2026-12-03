@@ -64,7 +64,7 @@ export function byDeadline(a,b) {
   return (Date.parse(a.deadline)||Infinity)-(Date.parse(b.deadline)||Infinity) || a.id.localeCompare(b.id);
 }
 export function visibleEvents() {
-  if (!isInspector()) return state.events.filter(e => e.id && e.type !== 'Письмо' && (e.actor !== 'Инспектор' || ['Доработка','Подтверждение','Результат выезда','Назначение выезда'].includes(e.type)));
+  if (!isInspector()) return state.events.filter(e => e.id && !['Письмо','Выездная проверка','Назначение выезда'].includes(e.type) && (e.actor !== 'Инспектор' || ['Доработка','Подтверждение','Результат выезда','Назначение выезда'].includes(e.type)));
   const ids = new Set(visibleProblems().map(p => p.id));
   return state.events.filter(e => (!e.id || ids.has(e.id)) && (e.type !== 'Отчёт о работах' || e.forwarded));
 }
@@ -159,6 +159,7 @@ function updateDeadlines() {
     changed=true;
   }
   if(changed)save();
+  else notify();
 }
 
 const exampleImport = [{id:'demo-121',street:'Лесная',house:'12',title:'Мусоропровод',text:'Засор в первом подъезде сохраняется.',date:'2026-12-03',source:'Демо-выгрузка'}];
@@ -241,3 +242,14 @@ export function complaintSpikes(problems){
   for(const p of problems)for(const m of p.messages)if(m.outcome!=='confirmed')count(p,m.date);
   return [...houses.values()].filter(h=>h.recent>=3&&h.recent>=2*h.previous/4).sort((a,b)=>b.recent-a.recent);
 }
+
+export function deadlineLevel(p, now=state.clock){
+  if(!activeProblem(p)||p.archivedAt)return '';
+  if(p.status==='review'&&(p.missedDeadline||/просроч|срок/i.test(p.reason)))return 'overdue';
+  const left=Date.parse(p.deadline)-Date.parse(now);
+  if(left<=0)return 'overdue';
+  if(left<2*86400000)return 'urgent';
+  if(left<=4*86400000)return 'soon';
+  return '';
+}
+export const deadlineLabels={overdue:'Просрочено',urgent:'Меньше 2 суток',soon:'До 4 суток',pending:'Новая проблема'};

@@ -1,7 +1,6 @@
-import {Detail} from './Problems.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
-import {state,complaintSpikes,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,formatDate,normalize,logEvent,save,afterDays} from './model.js';
+import {deadlineLevel,deadlineLabels,state,complaintSpikes,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,formatDate,normalize,logEvent,save,afterDays} from './model.js';
 import {Heading,Panel,Link,Metrics,Table,Badge,Timeline} from './ui.jsx';
 
 export function Overview() {
@@ -13,21 +12,20 @@ export function Overview() {
     ['В работе',working.length,'Задачи, принятые УК','problems?status=work'],
     ['Решено',visibleProblems().filter(p=>!activeProblem(p)&&!p.archivedAt).length,'До переноса в архив','problems?status=closed'],
     ['В надзоре',queue.length,'Передано в ЖКХ','problems?status=review']]}/>
-  <Panel title="Ближайшие сроки"><Table cols={['Задача','Срок','Статус']} rows={deadlines.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,formatDate(p.deadline,true),<Badge p={p}/>])}/><Link to="deadlines">Смотреть больше</Link></Panel>
+  <Panel title="Ближайшие сроки"><Table rowClasses={deadlines.map(p=>deadlineLevel(p))} cols={['Задача','Срок','Статус']} rows={deadlines.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,<>{formatDate(p.deadline,true)}<small className="time-note">{deadlineLabels[deadlineLevel(p)]}</small></>,<Badge p={p}/>])}/><Link to="deadlines">Смотреть больше</Link></Panel>
   <Panel title="Дома с резким ростом жалоб" sub="От трёх жалоб за последние семь дней при росте вдвое относительно среднего за неделю в предыдущие 28 дней."><Table cols={['Адрес','За 7 дней','Среднее за неделю ранее']} rows={complaintSpikes(visibleProblems()).map(h=>[h.label,h.recent,(h.previous/4).toLocaleString('ru-RU')])} empty="Домов с таким ростом жалоб нет."/></Panel>
   <Panel title="Обращения по домам"><Table cols={['Адрес','Проблемы','Обращения','В надзоре']} rows={[...new Set(cases.map(address))].map(a=>{const group=cases.filter(p=>address(p)===a);return [<Link to="houses" id={group[0].id}>{a}</Link>,group.length,group.reduce((n,p)=>n+p.messages.length,0),group.filter(p=>p.status==='review').length]})}/></Panel>
 </>;
 }
-export function Company({p}) {
-  if(location.hash.includes('/')) return <Detail p={p}/>;
-  return <><Heading title="Задачи управляющей компании" sub={organization}/><Panel title="Очередь задач"><Table cols={['Проблема','Адрес','Срок','Статус']} rows={visibleProblems().filter(activeProblem).map(c=>[<Link to="problem" id={c.id}>{c.title}</Link>,address(c),formatDate(c.deadline,true),<Badge p={c}/>])}/></Panel></>;
-}
 export function Houses({p}) {
-  const [query,setQuery]=useState('');
-  const houses=[...new Map(visibleProblems().filter(activeProblem).map(c=>[address(c),c])).values()];
+  const [query,setQuery]=useState(''),[open,setOpen]=useState(false);
+  const houses=[...new Map(visibleProblems().map(c=>[address(c),c])).values()];
   const related=visibleProblems().filter(c=>activeProblem(c)&&address(c)===address(p));
   return <><Heading title="Дома" sub="Каталог объектов, активные проблемы и история по адресу."/><div className="columns side-first">
-  <Panel title="Улицы и дома"><div className="filters"><input aria-label="Поиск дома" placeholder="Поиск по адресу" value={query} onChange={e=>setQuery(e.target.value)}/></div><div className="house-list">{houses.filter(c=>normalize(address(c)).includes(normalize(query))).map(c=><a key={c.id} className={address(c)===address(p)?'chosen':''} href={'#houses/'+c.id}>{address(c)}</a>)}</div></Panel>
+  <Panel title="Поиск дома"><div className="house-search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false);}} onKeyDown={e=>{if(e.key==='Escape')setOpen(false);}}>
+    <button className="picker" aria-expanded={open} onClick={()=>{setQuery('');setOpen(!open);}}>{address(p)} ⌄</button>
+    <input type="search" aria-label="Поиск дома" placeholder="Улица или адрес" value={query} onFocus={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}}/>
+    {open&&<div className="house-list">{houses.filter(c=>normalize(address(c)).includes(normalize(query))).map(c=><a key={c.id} href={'#houses/'+c.id} onClick={()=>setOpen(false)}>{address(c)}</a>)}{!houses.some(c=>normalize(address(c)).includes(normalize(query)))&&<p>Адресов не найдено.</p>}</div>}</div></Panel>
   <div className="stack"><Panel title={address(p)}><p>Калининград · {organization}</p><b>{related.reduce((n,c)=>n+c.messages.length,0)} обращений по дому</b></Panel>
   <Panel title="Активные проблемы"><Table cols={['Проблема','Обращения','Статус']} rows={related.filter(c=>c.status!=='closed').map(c=>[<Link to="problem" id={c.id}>{c.title}</Link>,c.messages.length,<Badge p={c}/>])}/></Panel>
   {isInspector()&&<Panel title="История надзора" sub="Протоколы сопоставлены с домом по адресу."><Table cols={['Дата','Протокол','Тема','Результат']} rows={address(p)==='ул. Лесная, 12'?[['14 окт','Демо № 018','Лифтовое оборудование','Решение внесено']]:[]}/></Panel>}</div></div></>;

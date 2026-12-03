@@ -169,3 +169,17 @@ hr { border:0;border-top:1px solid var(--line);margin:22px 0 }
 .metrics .signal {font:inherit;text-align:left;cursor:pointer;border-top:3px solid #28847b}
 .metrics .signal:hover {background:#f3fbf9}
 #incoming,#spikes {margin-bottom:20px}
+.grid-table tr.soon,.grid-table tr.overdue,.grid-table tr.urgent {background:#ffe5e4}
+.grid-table tr.urgent {animation:deadline-pulse 2s ease-in-out infinite}
+@keyframes deadline-pulse {50%{background:#ffbcb9}}
+@media(prefers-reduced-motion:reduce){.grid-table tr.urgent{animation:none;background:#ffbcb9}}
+.time-note {display:block;color:#9c2729;font-weight:650}
+.bell {position:relative}
+.bell summary {cursor:pointer;list-style:none;padding:7px;color:#183346;white-space:nowrap}
+.bell-list,.house-search .house-list {background:white;border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 10px 24px #17273a20;overflow:auto;overscroll-behavior:contain}
+.bell-list {position:absolute;right:0;top:100%;width:min(330px,85vw);max-height:55vh;z-index:20}
+.bell-list a {display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}
+.bell-list b {color:#963232}
+.house-search {display:grid;gap:8px;align-content:start}
+.house-search .house-list {max-height:240px}
+@media(max-width:600px){.bell-list{position:fixed;top:60px;right:10px}}
