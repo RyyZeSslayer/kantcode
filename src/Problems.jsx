@@ -7,14 +7,18 @@ import {Heading,Panel,Link,Table,Badge,Timeline} from './ui.jsx';
 const housingCategories=['Протечка кровли','Отопление','Лифт','Мусоропровод','Горячая вода','Холодное водоснабжение','Водоотведение и канализация','Электроснабжение','Освещение подъезда','Вентиляция','Сырость и плесень','Подтопление подвала','Межпанельные швы','Фасад и балконы','Окна и двери подъезда','Лестницы и перила','Домофон','Доступная среда','Уборка подъезда','Вывоз ТКО','Контейнерная площадка','Дворовое освещение','Уборка снега и наледи','Детская площадка','Благоустройство двора','Начисления за ЖКУ'];
 
 export function Deadlines(){return <Problems deadlines/>}
-export function Problems({deadlines=false}) {
+export function Archive(){
+  const cases=visibleProblems().filter(p=>p.archivedAt).sort((a,b)=>Date.parse(b.archivedAt)-Date.parse(a.archivedAt));
+  return <><Heading title="Архив решённых проблем" sub="Карточки переходят сюда через 180 дней после закрытия."/><Panel title="Архивные карточки"><Table cols={['Проблема','Адрес','Дата архивирования']} rows={cases.map(p=>[<Link to="problem" id={p.id}>{p.id} · {p.title}</Link>,address(p),formatDate(p.archivedAt)])} empty="Архив пока пуст."/></Panel></>;
+}
+export function Problems({deadlines=false,initialStatus=''}) {
   const [sort,setSort]=useState(deadlines?'deadline':'new');
   const [from,setFrom]=useState(''),[to,setTo]=useState('');
   const window=recentWindow();
   const start=deadlines && from<window.start?window.start:from;
   const end=deadlines && (!to || to>window.end)?window.end:to;
-  const [query,setQuery]=useState(''),[status,setStatus]=useState(''),[category,setCategory]=useState('');
-  const cases=visibleProblems();
+  const [query,setQuery]=useState(''),[status,setStatus]=useState(Object.hasOwn(statuses,initialStatus)?initialStatus:''),[category,setCategory]=useState('');
+  const cases=visibleProblems().filter(p=>!p.archivedAt);
   const categories=[...new Set([...housingCategories,...cases.map(p=>p.title)])];
   const matches=cases.flatMap(p=>{
     if(status ? statuses[status]!==statuses[p.status] : !activeProblem(p))return [];

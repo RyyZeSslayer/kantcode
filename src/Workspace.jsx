@@ -6,18 +6,17 @@ import {Heading,Panel,Link,Metrics,Table,Badge,Timeline} from './ui.jsx';
 
 export function Overview() {
   const cases=visibleProblems().filter(activeProblem), queue=cases.filter(p=>p.status==='review'), working=cases.filter(p=>p.status==='work');
-  const target=isInspector()?'supervision':'problems';
   const deadlines=cases.filter(p=>p.deadline && recentProblem(p)).sort(byDeadline).slice(0,10);
   return <><Heading title="Обзор обращений" sub={cases.length+' проблем · '+cases.reduce((n,p)=>n+p.messages.length,0)+' обращений · домов: '+new Set(cases.map(address)).size}/>
   <Metrics items={[
-    ['В ожидании',cases.filter(p=>p.status==='pending').length,'УК ещё не приняла задачу','problems'],
-    ['В работе',working.length,'УК устраняет проблему','problems'],
-    ['Активные дома',new Set(cases.map(address)).size,'Есть открытая проблема','houses'],
-    ['В надзоре',queue.length,'Передано в ЖКХ',target]]}/>
+    ['В ожидании',cases.filter(p=>p.status==='pending').length,'УК ещё не приняла задачу','problems?status=pending'],
+    ['В работе',working.length,'Задачи, принятые УК','problems?status=work'],
+    ['Активные дома',new Set(cases.map(address)).size,'Адреса с открытыми проблемами','houses'],
+    ['В надзоре',queue.length,'Передано в ЖКХ','problems?status=review']]}/>
   <div className="columns"><Panel title="Ближайшие сроки"><Table cols={['Задача','Срок','Статус']} rows={deadlines.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,formatDate(p.deadline,true),<Badge p={p}/>])}/><Link to="deadlines">Смотреть больше</Link></Panel>
   <Panel title="Передано в надзор"><Table cols={['Проблема','Причина передачи']} rows={queue.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,p.reason])}/></Panel></div>
   <Panel title="Обращения по домам"><Table cols={['Адрес','Проблемы','Обращения','В надзоре']} rows={[...new Set(cases.map(address))].map(a=>{const group=cases.filter(p=>address(p)===a);return [<Link to="houses" id={group[0].id}>{a}</Link>,group.length,group.reduce((n,p)=>n+p.messages.length,0),group.filter(p=>p.status==='review').length]})}/></Panel>
-  <Panel title="Последние действия"><Timeline events={visibleEvents().filter(e=>!e.id||cases.some(c=>c.id===e.id)).slice(0,8)}/></Panel></>;
+</>;
 }
 export function Company({p}) {
   if(location.hash.includes('/')) return <Detail p={p}/>;
@@ -35,13 +34,13 @@ export function Houses({p}) {
 }
 export function Journal() {
   const [query,setQuery]=useState(''),[type,setType]=useState('');
-  const history=visibleEvents().filter(e=>!e.id||visibleProblems().some(p=>p.id===e.id && activeProblem(p)));
+  const history=visibleEvents();
   const events=history.filter(e=>{
     const p=state.problems.find(c=>c.id===e.id);
     const key=normalize(p?p.id+' '+address(p):'');
     return (!type||e.type===type)&&normalize(query).split(/\s+/).every(word=>key.includes(word));
   });
-  return <><Heading title="Журнал действий" sub="История обращений, действий УК и передачи карточек в надзор."/><Panel title="События"><div className="filters">
+  return <><Heading title="История действий" sub="История обращений, действий УК и передачи карточек в надзор."/><Panel title="События"><div className="filters">
   <input type="search" aria-label="Поиск по номеру карточки или адресу" placeholder="Поиск по номеру или адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
   <FilterPicker label="Тип события" value={type} onChange={setType} options={ [['','Все типы событий'],...[...new Set(history.map(e=>e.type))].map(t=>[t,t])] }/></div>
   <Table cols={['Дата и время','Кто','Карточка','Событие']} rows={events.map(e=>[formatDate(e.time,true),e.actor,e.id&&<Link to="problem" id={e.id}>{e.id}</Link>,e.description])} empty="Событий не найдено"/>

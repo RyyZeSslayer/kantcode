@@ -107,6 +107,15 @@ function updateDeadlines() {
   state.clock=new Date(Date.parse(initialDate)+Math.max(0,now-state.startedAt)).toISOString();
   let changed=false;
   for(const p of state.problems) {
+    if (p.archivedAt) continue;
+    if (p.status === 'closed') {
+      const resolved = p.resolvedAt || p.reportedAt || state.events.find(e=>e.id===p.id && e.type==='Подтверждение')?.time || p.messages[0]?.date;
+      if (Date.parse(state.clock)-Date.parse(resolved)>=180*86400000) {
+        p.archivedAt=state.clock;
+        logEvent(p,'Архивация','Решённая проблема перенесена в архив','Система');
+        changed=true;
+      }
+    }
     if (p.status === 'reported' && !p.deadline && p.reportedAt) {
       const accepted = state.events.find(e => e.id === p.id && e.type === 'Принято в работу');
       p.deadline = new Date(Date.parse(accepted?.time || p.reportedAt) + state.rules.work * 86400000).toISOString();
@@ -148,7 +157,7 @@ function importRecords(records,filename) {
       const elapsed = Date.parse(r.date) - Date.parse(day);
       return elapsed >= 0 && elapsed <= state.rules.repeat * 86400000;
     };
-    let p=state.problems.find(c=>sameIssue(c) && (c.status!=='closed' || inRepeatWindow(c)));
+    let p=state.problems.find(c=>!c.archivedAt && sameIssue(c) && (c.status!=='closed' || inRepeatWindow(c)));
     if (record.outcome === 'confirmed' && (p?.status !== 'reported' || r.date < new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Kaliningrad'}).format(new Date(p.reportedAt)))) continue;
     if(!p){
       p=makeProblem('P-'+String(nextId++).padStart(3,'0'),r.street,r.house,r.title,'pending',[],afterDays(state.rules.accept));
@@ -160,6 +169,7 @@ function importRecords(records,filename) {
     logEvent(p,'Новое обращение','Добавлено обращение из выгрузки','Система');
     if (record.outcome === 'confirmed') {
       p.status = 'closed';
+      p.resolvedAt = state.clock;
       p.deadline = null;
       logEvent(p, 'Подтверждение', 'Источник подтвердил устранение проблемы', 'Система');
     } else if (['reported','closed'].includes(p.status) && inRepeatWindow(p)) {

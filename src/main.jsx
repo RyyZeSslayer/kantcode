@@ -1,7 +1,7 @@
 import React,{useEffect,useState,useSyncExternalStore} from 'react';
 import {createRoot} from 'react-dom/client';
 import {sessionKey,activeProblem,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
-import {Deadlines,Problems,Detail} from './Problems.jsx';
+import {Archive,Deadlines,Problems,Detail} from './Problems.jsx';
 import {Overview,Company,Houses,Supervision,Journal} from './Workspace.jsx';
 import {Letters,Imports,Rules,Access} from './Operations.jsx';
 import '../styles.css';
@@ -9,7 +9,7 @@ import '../styles.css';
 const pages=[
   ['overview','▪','Обзор',Overview],['problems','≡','Проблемы',Problems],['deadlines','◷','Ближайшие сроки',Deadlines],['houses','⌂','Дома',Houses],
   ['supervision','▤','Надзор',Supervision],['company','▣','Кабинет УК',Company],['import','↑','Импорт',Imports],
-  ['letters','✉','Письма',Letters],['rules','◷','Правила',Rules],['journal','≡','Журнал действий',Journal],['access','◇','Доступ к данным',Access]
+  ['letters','✉','Письма',Letters],['rules','◷','Правила',Rules],['journal','≡','История действий',Journal],['archive','▤','Архив решённых проблем',Archive],['access','◇','Доступ к данным',Access]
 ];
 const restricted=new Set(['supervision','import','access','letters']);
 
@@ -35,7 +35,9 @@ function subscribeRoute(fn){window.addEventListener('hashchange',fn);return ()=>
 function Workspace({logout}){
   useSyncExternalStore(subscribe,snapshot);
   const hash=useSyncExternalStore(subscribeRoute,()=>location.hash);
-  const [route,id]=hash.slice(1).split('/');
+  const [path,query]=hash.slice(1).split('?');
+  const [route,id]=path.split('/');
+  const initialStatus=new URLSearchParams(query).get('status') || '';
   const [menu,setMenu]=useState(false);
   const inspector=isInspector();
   const accessible=pages.filter(([key])=>inspector ? key!=='company' : !restricted.has(key));
@@ -59,7 +61,7 @@ function Workspace({logout}){
   <footer>Калининградская область</footer></aside>
   <div className="shell"><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}>☰</button><div className="breadcrumb">Рабочая панель <span>/</span> {title}</div><span className="demo">Данные для демо</span>
   <span className="role">{inspector?'Жилищный надзор':'Кабинет УК'}</span><button className="logout" onClick={logout}>Выйти</button></header>
-  <main><div id="view">{unavailable?<section><h1>{page && !id && !cases.length?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем →</a></section>:<Screen key={key+'/'+(p?.id||'')} p={p}/>}</div></main></div></>;
+  <main><div id="view">{unavailable?<section><h1>{page && !id && !cases.length?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем →</a></section>:<Screen key={key+'/'+(p?.id||'')+'/'+initialStatus} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
 }
 function App(){
   const [signed,setSigned]=useState(()=>['demo','inspector'].includes(sessionStorage.getItem(sessionKey)));
