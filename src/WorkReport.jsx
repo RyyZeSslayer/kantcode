@@ -35,6 +35,7 @@ function Attachment({file}){
 export function WorkReport({p}){
   const [body,setBody]=useState(''),[files,setFiles]=useState([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [checked,setChecked]=useState(false);
+  const [comment,setComment]=useState('');
   const review=p.status==='review',inspector=isInspector();
   const reports=p.reports || (p.report?[{body:p.report,time:p.reportedAt,files:[],forwarded:false}]:[]);
   const visible=reports.filter(r=>!inspector||r.forwarded);
@@ -44,6 +45,21 @@ export function WorkReport({p}){
     updateDeadlines();
     p.status='closed';p.resolvedAt=state.clock;p.deadline=null;p.awaitingReview=false;
     logEvent(p,'Подтверждение','ЖКХ проверило отчёт и закрыло задачу','Инспектор');save();
+  }
+  function returnReport(e){
+    e.preventDefault();
+    const report=p.reports?.at(-1);
+    const instructions=comment.trim();
+    if(!isInspector() || !review || !p.awaitingReview || !report?.forwarded || report.revision || !instructions)return;
+    updateDeadlines();
+    report.revision={comment:instructions,time:state.clock};
+    p.awaitingReview=false;
+    logEvent(p,'Доработка','ЖКХ вернуло отчёт на доработку: '+instructions,'Инспектор');
+    if(!p.visitPlannedAt && p.reports.filter(r=>r.revision).length===3){
+      p.visitPlannedAt=state.clock;
+      logEvent(p,'Выездная проверка','После третьего возврата запланирован личный визит ЖКХ для полной проверки.','Система');
+    }
+    setComment('');setChecked(false);save();
   }
   function accept(){
     updateDeadlines();if(isInspector()||p.status!=='pending')return;
@@ -66,11 +82,15 @@ export function WorkReport({p}){
       p.reportedAt=state.clock;p.status=forwarded?'review':'reported';
       if(forwarded)p.deadline=null;
       logEvent(p,'Отчёт о работах',forwarded?'Отчёт о выполнении передан в ЖКХ':'Отчёт сохранён в базе УК');
-      state.events[0].forwarded=forwarded;save();
+      state.events[0].forwarded=forwarded;setBody('');setFiles([]);save();
     }catch(err){setError(err.message||'Не удалось сохранить отчёт.');}finally{setBusy(false);}
   }
   if(inspector&&!visible.length)return null;
   return <Panel title="Выполнение работ">{!inspector&&p.status==='pending'&&<button className="btn" onClick={accept}>Принять в работу</button>}
+  {p.visitPlannedAt&&<p className="notice" role="status">После трёх возвратов запланирован личный визит ЖКХ для полной проверки.</p>}
+  {!inspector&&review&&!p.awaitingReview&&reports.at(-1)?.revision&&<div className="notice"><div><b>Отчёт возвращён на доработку</b><p>{reports.at(-1).revision.comment}</p></div></div>}
   {!inspector&&!p.awaitingReview&&(review||p.status==='work')&&<form onSubmit={submit}><p>{review?'Для закрытия задачи ЖКХ проверит письменный отчёт и приложенное фото или видео.':'Отчёт и вложения сохранятся в базе УК.'}</p><div className="actions">{templates.filter((_,i)=>review||i!==2).map(([name,text])=><button type="button" className="secondary" key={name} onClick={()=>setBody(text)}>{name}</button>)}</div><label>Выполненные работы<textarea required value={body} onChange={e=>setBody(e.target.value)}/></label><label>Фото и видео<input type="file" multiple required={review} accept="image/*,video/*" onChange={e=>setFiles([...e.target.files])}/></label><button className="btn" disabled={busy||!body.trim()||(review&&!files.length)}>{review?'Передать отчёт в ЖКХ':'Сохранить отчёт УК'}</button></form>}
-  {p.awaitingReview&&<p role="status">Отчёт ожидает проверки ЖКХ.</p>}{error&&<p role="alert">{error}</p>}{visible.map((r,i)=><article key={i}><strong>{formatDate(r.time,true)} · {r.forwarded?'Передан в ЖКХ':'Сохранён в УК'}</strong><p>{r.body}</p><div className="media-grid">{r.files.map(f=><Attachment key={f.key} file={f}/>)}</div></article>)}{inspector&&review&&p.awaitingReview&&<div><label><input style={{width:"auto",justifySelf:"start"}} type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>Я проверил текст отчёта и вложения</label><button className="btn" disabled={!checked} onClick={approve}>Подтвердить решение и закрыть задачу</button></div>}{!visible.length&&!review&&p.status==='closed'&&<p>Работы завершены.</p>}</Panel>;
+  {p.awaitingReview&&<p role="status">Отчёт ожидает проверки ЖКХ.</p>}{error&&<p role="alert">{error}</p>}{visible.map((r,i)=><article key={i}><strong>{formatDate(r.time,true)} · {r.forwarded?'Передан в ЖКХ':'Сохранён в УК'}</strong><p>{r.body}</p>{r.revision&&<p><b>Замечание ЖКХ · {formatDate(r.revision.time,true)}</b><br/>{r.revision.comment}</p>}<div className="media-grid">{r.files.map(f=><Attachment key={f.key} file={f}/>)}</div></article>)}{inspector&&review&&p.awaitingReview&&<div><label><input style={{width:"auto",justifySelf:"start"}} type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>Я проверил текст отчёта и вложения</label><button className="btn" disabled={!checked} onClick={approve}>Подтвердить решение и закрыть задачу</button>
+    <form onSubmit={returnReport}><label>Что нужно исправить<textarea required maxLength={2000} value={comment} onChange={e=>setComment(e.target.value)}/></label>
+    <button className="secondary" disabled={!comment.trim()}>Вернуть на доработку</button></form></div>}{!visible.length&&!review&&p.status==='closed'&&<p>Работы завершены.</p>}</Panel>;
 }
