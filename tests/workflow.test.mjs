@@ -1,0 +1,33 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+
+test('Импорт, сроки УК, повтор после ремонта и доступ к истории',async()=>{
+  globalThis.window={addEventListener(){}};
+  globalThis.localStorage={getItem:()=>null,setItem(){}};
+  globalThis.sessionStorage={getItem:()=> 'demo'};
+  const {state,updateDeadlines,importRecords,visibleEvents,archiveTime}=await import('../src/model.js');
+  const record={id:'a',source:'Канал Б',street:'Тестовая',house:'1',title:'Протечка',date:'2026-12-03',text:'Течёт потолок'};
+  importRecords([record,record,{...record,id:'b',outcome:'confirmed'}],'test');
+  const p=state.problems[0];
+  assert.equal(p.status,'pending');
+  assert.equal(p.messages.length,1);
+  assert.equal(state.imports[0].skipped,1);
+  assert.equal(state.imports[0].unmatched,1);
+  state.startedAt-=3*86400000+10;
+  updateDeadlines();
+  assert.equal(p.reason,'Просрочен ответ УК');
+  const repair=state.problems.find(c=>c.id==='P-019');
+  assert.equal(repair.reason,'Истёк срок выполнения работ');
+  state.events.unshift({id:p.id,type:'Подтверждение',actor:'Инспектор'});
+  assert.equal(visibleEvents()[0].type,'Подтверждение');
+  const row={...record,id:'c',house:'2',date:'2026-12-06'};
+  importRecords([row],'next');
+  const resolved=state.problems[0];
+  resolved.status='reported';
+  resolved.reportedAt=state.clock;
+  importRecords([{...row,id:'d',outcome:'confirmed'}],'confirmed');
+  assert.equal(resolved.status,'closed');
+  importRecords([{...row,id:'e'}],'repeat');
+  assert.equal(resolved.reason,'Повтор после ремонта');
+  assert.equal(archiveTime('2026-11-30T12:00:00+02:00'),Date.parse('2027-02-28T12:00:00+02:00'));
+});

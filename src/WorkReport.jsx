@@ -73,7 +73,7 @@ export function WorkReport({p}){
       const attached=files.map(f=>({key:crypto.randomUUID(),name:f.name,type:f.type}));
       if(files.length)await mediaStore('readwrite',s=>{files.forEach((f,i)=>s.put(f,attached[i].key))});
       updateDeadlines();
-      if(isInspector()||!['work','review'].includes(p.status))throw Error('Статус задачи изменился. Откройте карточку повторно.');
+      if(sessionStorage.getItem('pulse.demo.session')!=='demo'||!state.problems.includes(p)||!['work','review'].includes(p.status))throw Error('Статус задачи изменился. Откройте карточку повторно.');
       const forwarded=p.status==='review'||!!p.escalatedAt;
       if(forwarded && !attached.length)throw Error('Для ЖКХ приложите фото или видео.');
       if(p.awaitingReview)throw Error('Отчёт уже передан на проверку.');

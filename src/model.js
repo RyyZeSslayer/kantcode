@@ -57,7 +57,7 @@ export function byDeadline(a,b) {
   return (Date.parse(a.deadline)||Infinity)-(Date.parse(b.deadline)||Infinity) || a.id.localeCompare(b.id);
 }
 export function visibleEvents() {
-  if (!isInspector()) return state.events.filter(e => e.id && e.type !== 'Письмо' && (e.actor !== 'Инспектор' || e.type === 'Доработка'));
+  if (!isInspector()) return state.events.filter(e => e.id && e.type !== 'Письмо' && (e.actor !== 'Инспектор' || ['Доработка','Подтверждение'].includes(e.type)));
   const ids = new Set(visibleProblems().map(p => p.id));
   return state.events.filter(e => (!e.id || ids.has(e.id)) && (e.type !== 'Отчёт о работах' || e.forwarded));
 }
@@ -158,14 +158,14 @@ function importRecords(records,filename) {
        !/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||
        new Date(r.date).toISOString().slice(0,10)!==r.date) throw Error('Проверьте поля и дату в строке '+(i+1)+'.');
   });
+  updateDeadlines();
   const known=new Set(state.problems.flatMap(p=>p.messages.map(m=>m.key).filter(Boolean)));
-  let added=0;
-  let nextId=Math.max(...state.problems.map(p=>Number(p.id.slice(2))))+1;
+  let added=0, duplicates=0, unmatched=0;
+  let nextId=Math.max(0,...state.problems.map(p=>Number(p.id.slice(2))).filter(Number.isFinite))+1;
   for(const record of records) {
     const r=Object.fromEntries(keys.map(k=>[k,record[k].trim()]));
     const key=JSON.stringify([r.source,r.id]);
-    if(known.has(key))continue;
-    known.add(key);
+    if(known.has(key)){duplicates++;continue;}
     const sameIssue = c => [c.street,c.house,c.title].every((v,i)=>normalize(v)===normalize([r.street,r.house,r.title][i]));
     const inRepeatWindow = c => {
       if (!c.reportedAt) return false;
@@ -174,7 +174,8 @@ function importRecords(records,filename) {
       return elapsed >= 0 && elapsed <= state.rules.repeat * 86400000;
     };
     let p=state.problems.find(c=>!c.archivedAt && sameIssue(c) && (c.status!=='closed' || inRepeatWindow(c)));
-    if (record.outcome === 'confirmed' && (p?.status !== 'reported' || r.date < new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Kaliningrad'}).format(new Date(p.reportedAt)))) continue;
+    if (record.outcome === 'confirmed' && (p?.status !== 'reported' || r.date < new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Kaliningrad'}).format(new Date(p.reportedAt)))) {unmatched++;continue;}
+    known.add(key);
     if(!p){
       p=makeProblem('P-'+String(nextId++).padStart(3,'0'),r.street,r.house,r.title,'pending',[],afterDays(state.rules.accept));
       state.problems.unshift(p);
@@ -193,9 +194,9 @@ function importRecords(records,filename) {
     }
     added++;
   }
-  state.imports.unshift({name:filename,time:state.clock,added,skipped:records.length-added});
+  state.imports.unshift({name:filename,time:state.clock,added,skipped:duplicates,unmatched});
   save();
-  return 'Принято: '+added+'. Дубли: '+(records.length-added)+'.';
+  return 'Принято: '+added+'. Дубли: '+duplicates+'. Без подходящего отчёта: '+unmatched+'.';
 }
 
 export { state, save, updateDeadlines, logEvent, organization, statuses, normalize, address, afterDays, formatDate, importRecords, exampleImport };

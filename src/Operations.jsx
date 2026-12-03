@@ -21,7 +21,7 @@ export function Letters({p}){
     <div className="field">Дом<FilterPicker label="Дом" value={p.house} options={[...new Set(nearby.map(c=>c.house))].map(h=>[h,h])} onChange={v=>open(nearby.find(c=>c.house===v))}/></div>
     <div className="field">Проблема<FilterPicker label="Проблема" value={p.id} options={nearby.filter(c=>c.house===p.house).map(c=>[c.id,c.title])} onChange={v=>open(nearby.find(c=>c.id===v))}/></div><p>Получатель</p><strong>{recipient}</strong></Panel>
     <Panel title="Запрос о проверке" sub="Черновик по выбранному дому"><form onSubmit={submit}><p><b>{p.title} · {address(p)}</b></p><label>Текст письма<textarea required rows={8} value={body} onChange={e=>{setBody(e.target.value);setFeedback('');}}/></label><div className="actions"><button className="secondary" value="draft">Сохранить черновик</button><button className="btn" value="send">Отправить · демо</button></div><p role="status">{feedback}</p></form></Panel></div>
-    <Panel title="Исходящие письма"><Table cols={['Дата','Карточка','Получатель']} rows={state.letters.filter(l=>l.role==='inspector' && cases.some(c=>c.id===l.id)).map(l=>[formatDate(l.time,true),l.id,l.recipient])}/></Panel></>;
+    <Panel title="Исходящие письма"><Table cols={['Дата','Карточка','Получатель']} rows={state.letters.filter(l=>l.role==='inspector' && visibleProblems().some(c=>c.id===l.id)).map(l=>[formatDate(l.time,true),l.id,l.recipient])}/></Panel></>;
 }
 const rules=[
   ['accept','Реакция УК','С доставки карточки','Передать в надзор при просрочке'],
@@ -38,7 +38,7 @@ export function Rules(){
   return <><Heading title="Правила обработки" sub="Сроки и действия для демонстрационного процесса."/>
     {isInspector()&&<Panel title="Настройка сроков" sub="Новые сроки применяются при следующем переходе карточки."><form onSubmit={submit}><div className="rule-fields">{rules.map(([key,label])=><label key={key}>{label}, дней<input type="number" defaultValue={state.rules[key]} name={key} min="1" max="90" required/></label>)}</div><button className="btn">Сохранить сроки</button> <span role="status">{feedback}</span></form></Panel>}
     <Panel title="Сроки УК и повторные обращения"><Table cols={['Правило','Срок, дней','Отсчёт','Действие']} rows={rules.map(([key,name,start,action])=>[name,state.rules[key],start,action])}/></Panel>
-    <Panel title="Группировка и подтверждение"><p>Повторные сообщения о проблеме по тому же адресу сохраняют текущий срок обработки.</p><p>После отчёта УК ожидаем подтверждение из исходного канала до конца срока работ. Если подтверждение поступило, карточка закрывается. При отсутствии подтверждения к сроку карточка передаётся в надзор. Повтор в контрольный период передаётся в надзор даже по закрытой карточке.</p></Panel></>;
+    <Panel title="Группировка и подтверждение"><p>Повторные сообщения о проблеме по тому же адресу сохраняют текущий срок обработки.</p><p>После отчёта УК ожидаем подтверждение из исходного канала до конца срока работ. Если подтверждение поступило, карточка закрывается. При отсутствии подтверждения к сроку карточка передаётся в надзор. Повтор в контрольный период передаётся в надзор даже по закрытой карточке.</p><p>Для задачи в надзоре УК прикладывает к письменному отчёту фото или видео. ЖКХ проверяет отчёт, закрывает задачу или возвращает её с замечанием. После третьего возврата в кабинетах появляется уведомление о выездной проверке.</p></Panel></>;
 }
 export function Access(){
   return <><Heading title="Доступ к данным" sub="Состав данных в демонстрационных кабинетах."/><Panel title="Роли и права доступа"><Table cols={['Роль','Объекты','Данные заявителя','Действия']} rows={[
@@ -57,5 +57,5 @@ export function Imports(){
   }
   return <><Heading title="Импорт обращений" sub="Загрузка обезличенных записей и проверка дубликатов."/><Panel title="Загрузка выгрузки" sub="Используйте формат примера. Повторные идентификаторы источника пропускаются. Для подтверждения устранения добавьте к записи поле outcome со значением confirmed.">
     <form onSubmit={submit}><label>Обезличенные обращения · JSON<input type="file" name="upload" accept=".json,application/json" required/></label><div className="actions"><button className="btn">Загрузить файл</button><a className="secondary" download="appeals-demo.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(exampleImport,null,2))}>Скачать пример JSON</a></div></form><p role="status">{feedback}</p></Panel>
-    <Panel title="История загрузок"><Table cols={['Выгрузка','Дата','Принято','Дубли']} rows={state.imports.map(i=>[i.name,formatDate(i.time,true),i.added,i.skipped])}/></Panel></>;
+    <Panel title="История загрузок"><Table cols={['Выгрузка','Дата','Принято','Дубли','Без подходящего отчёта']} rows={state.imports.map(i=>[i.name,formatDate(i.time,true),i.added,i.skipped,i.unmatched||0])}/></Panel></>;
 }
