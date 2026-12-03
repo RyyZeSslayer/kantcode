@@ -6,3 +6,6 @@ Thumbs.db
 
 # Logs
 *.log
+appeals.json
+appeals.parquet
+stats.parquet
