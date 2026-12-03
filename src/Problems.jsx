@@ -1,15 +1,25 @@
 import {WorkReport} from './WorkReport.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
-import {activeProblem,recentWindow,byDeadline,address,formatDate,normalize,visibleProblems,visibleEvents,isInspector,statuses} from './model.js';
+import {resolutionTime,activeProblem,recentWindow,byDeadline,address,formatDate,normalize,visibleProblems,visibleEvents,isInspector,statuses} from './model.js';
 import {Heading,Panel,Link,Table,Badge,Timeline} from './ui.jsx';
 
 const housingCategories=['Протечка кровли','Отопление','Лифт','Мусоропровод','Горячая вода','Холодное водоснабжение','Водоотведение и канализация','Электроснабжение','Освещение подъезда','Вентиляция','Сырость и плесень','Подтопление подвала','Межпанельные швы','Фасад и балконы','Окна и двери подъезда','Лестницы и перила','Домофон','Доступная среда','Уборка подъезда','Вывоз ТКО','Контейнерная площадка','Дворовое освещение','Уборка снега и наледи','Детская площадка','Благоустройство двора','Начисления за ЖКУ'];
 
 export function Deadlines(){return <Problems deadlines/>}
 export function Archive(){
-  const cases=visibleProblems().filter(p=>p.archivedAt).sort((a,b)=>Date.parse(b.archivedAt)-Date.parse(a.archivedAt));
-  return <><Heading title="Архив решённых проблем" sub="Карточки переходят сюда через 180 дней после закрытия."/><Panel title="Архивные карточки"><Table cols={['Проблема','Адрес','Дата архивирования']} rows={cases.map(p=>[<Link to="problem" id={p.id}>{p.id} · {p.title}</Link>,address(p),formatDate(p.archivedAt)])} empty="Архив пока пуст."/></Panel></>;
+  const [year,setYear]=useState(''),[season,setSeason]=useState('');
+  const seasons=['Зима','Весна','Лето','Осень'];
+  const records=visibleProblems().filter(p=>p.archivedAt).map(p=>{
+    const resolved=resolutionTime(p);
+    const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kaliningrad'}).format(new Date(resolved));
+    return {p,resolved,year:date.slice(0,4),season:seasons[Math.floor(Number(date.slice(5,7))%12/3)]};
+  }).sort((a,b)=>Date.parse(b.resolved)-Date.parse(a.resolved));
+  const years=[...new Set(records.map(r=>r.year))];
+  const matches=records.filter(r=>(!year||r.year===year)&&(!season||r.season===season));
+  return <><Heading title="Архив решённых задач" sub="Через три календарных месяца после закрытия задача переходит в архив."/>
+    <Panel title="Период решения"><div className="filters"><FilterPicker label="Год" value={year} onChange={setYear} options={ [['','Все годы'],...years.map(y=>[y,y])] }/><FilterPicker label="Сезон" value={season} onChange={setSeason} options={ [['','Все сезоны'],...seasons.map(s=>[s,s])] }/></div></Panel>
+    <Panel title="Архивные задачи"><Table cols={['Проблема','Адрес','Решено','В архиве с']} rows={matches.map(({p,resolved})=>[<Link to="problem" id={p.id}>{p.id} · {p.title}</Link>,address(p),formatDate(resolved),formatDate(p.archivedAt)])} empty="За выбранный период задач нет."/></Panel></>;
 }
 export function Problems({deadlines=false,initialStatus=''}) {
   const [sort,setSort]=useState(deadlines?'deadline':'new');

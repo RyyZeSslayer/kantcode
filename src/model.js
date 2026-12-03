@@ -63,6 +63,8 @@ export function visibleEvents() {
 }
 function escalate(p, reason) {
   p.status = 'review';
+  p.awaitingReview=false;
+  delete p.resolvedAt;
   p.escalatedAt = state.clock;
   p.reason = reason;
   p.deadline = null;
@@ -98,6 +100,20 @@ function afterDays(days) { return new Date(Date.parse(state.clock)+days*86400000
 function normalize(value) { return value.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim(); }
 
 // Demo dates start at the moment shown in Figma and advance with elapsed wall time.
+export function resolutionTime(p) {
+  return p.resolvedAt || state.events.find(e=>e.id===p.id && e.type==='Подтверждение')?.time || p.reportedAt || p.messages[0]?.date;
+}
+// Calendar arithmetic in the demo region (UTC+02), clamping to month end.
+export function archiveTime(value) {
+  const offset=2*3600000;
+  const local=new Date(Date.parse(value)+offset);
+  const day=local.getUTCDate();
+  local.setUTCDate(1);
+  local.setUTCMonth(local.getUTCMonth()+3);
+  const last=new Date(Date.UTC(local.getUTCFullYear(),local.getUTCMonth()+1,0)).getUTCDate();
+  local.setUTCDate(Math.min(day,last));
+  return local.getTime()-offset;
+}
 function updateDeadlines() {
   const now=Date.now();
   if (!state.startedAt) {
@@ -109,9 +125,9 @@ function updateDeadlines() {
   for(const p of state.problems) {
     if (p.archivedAt) continue;
     if (p.status === 'closed') {
-      const resolved = p.resolvedAt || p.reportedAt || state.events.find(e=>e.id===p.id && e.type==='Подтверждение')?.time || p.messages[0]?.date;
-      if (Date.parse(state.clock)-Date.parse(resolved)>=180*86400000) {
-        p.archivedAt=state.clock;
+      const due=archiveTime(resolutionTime(p));
+      if (Date.parse(state.clock)>=due) {
+        p.archivedAt=new Date(due).toISOString();
         logEvent(p,'Архивация','Решённая проблема перенесена в архив','Система');
         changed=true;
       }

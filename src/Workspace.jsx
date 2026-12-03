@@ -11,10 +11,9 @@ export function Overview() {
   <Metrics items={[
     ['В ожидании',cases.filter(p=>p.status==='pending').length,'УК ещё не приняла задачу','problems?status=pending'],
     ['В работе',working.length,'Задачи, принятые УК','problems?status=work'],
-    ['Активные дома',new Set(cases.map(address)).size,'Адреса с открытыми проблемами','houses'],
+    ['Решено',visibleProblems().filter(p=>!activeProblem(p)&&!p.archivedAt).length,'До переноса в архив','problems?status=closed'],
     ['В надзоре',queue.length,'Передано в ЖКХ','problems?status=review']]}/>
-  <div className="columns"><Panel title="Ближайшие сроки"><Table cols={['Задача','Срок','Статус']} rows={deadlines.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,formatDate(p.deadline,true),<Badge p={p}/>])}/><Link to="deadlines">Смотреть больше</Link></Panel>
-  <Panel title="Передано в надзор"><Table cols={['Проблема','Причина передачи']} rows={queue.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,p.reason])}/></Panel></div>
+  <Panel title="Ближайшие сроки"><Table cols={['Задача','Срок','Статус']} rows={deadlines.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,formatDate(p.deadline,true),<Badge p={p}/>])}/><Link to="deadlines">Смотреть больше</Link></Panel>
   <Panel title="Обращения по домам"><Table cols={['Адрес','Проблемы','Обращения','В надзоре']} rows={[...new Set(cases.map(address))].map(a=>{const group=cases.filter(p=>address(p)===a);return [<Link to="houses" id={group[0].id}>{a}</Link>,group.length,group.reduce((n,p)=>n+p.messages.length,0),group.filter(p=>p.status==='review').length]})}/></Panel>
 </>;
 }

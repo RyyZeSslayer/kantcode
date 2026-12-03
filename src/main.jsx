@@ -9,7 +9,7 @@ import '../styles.css';
 const pages=[
   ['overview','▪','Обзор',Overview],['problems','≡','Проблемы',Problems],['deadlines','◷','Ближайшие сроки',Deadlines],['houses','⌂','Дома',Houses],
   ['supervision','▤','Надзор',Supervision],['company','▣','Кабинет УК',Company],['import','↑','Импорт',Imports],
-  ['letters','✉','Письма',Letters],['rules','◷','Правила',Rules],['journal','≡','История действий',Journal],['archive','▤','Архив решённых проблем',Archive],['access','◇','Доступ к данным',Access]
+  ['letters','✉','Письма',Letters],['rules','◷','Правила',Rules],['journal','≡','История действий',Journal],['archive','▤','Архив решённых задач',Archive],['access','◇','Доступ к данным',Access]
 ];
 const restricted=new Set(['supervision','import','access','letters']);
 
