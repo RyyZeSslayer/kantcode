@@ -57,7 +57,7 @@ export function byDeadline(a,b) {
   return (Date.parse(a.deadline)||Infinity)-(Date.parse(b.deadline)||Infinity) || a.id.localeCompare(b.id);
 }
 export function visibleEvents() {
-  if (!isInspector()) return state.events.filter(e => e.id && e.type !== 'Письмо' && (e.actor !== 'Инспектор' || ['Доработка','Подтверждение'].includes(e.type)));
+  if (!isInspector()) return state.events.filter(e => e.id && e.type !== 'Письмо' && (e.actor !== 'Инспектор' || ['Доработка','Подтверждение','Результат выезда'].includes(e.type)));
   const ids = new Set(visibleProblems().map(p => p.id));
   return state.events.filter(e => (!e.id || ids.has(e.id)) && (e.type !== 'Отчёт о работах' || e.forwarded));
 }

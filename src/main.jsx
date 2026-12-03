@@ -45,7 +45,7 @@ function Workspace({logout}){
   const page=route==='problem'?['problem','','Карточка проблемы',Detail]:accessible.find(([k])=>k===route);
   const [key,,title,Screen]=page || accessible.find(([k])=>k===home);
   const cases=visibleProblems();
-  const visits=cases.filter(c=>c.visitPlannedAt && c.status==='review');
+  const visits=cases.filter(c=>c.visitPlannedAt && !c.inspections?.length && c.status==='review');
   const p=id ? cases.find(c=>c.id===id) : (key==='company' && cases.find(c=>c.status==='pending')) || (key==='letters'?(cases.find(activeProblem)||cases[0]):key==='houses'?cases.find(activeProblem):cases[0]);
   const unavailable=(!page && !!route) || (['problem','company','houses','letters'].includes(key) && (!p || (key==='problem' && !id)));
   useEffect(()=>{
