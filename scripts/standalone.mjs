@@ -1,0 +1,10 @@
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+const html=await readFile('dist/index.html','utf8');
+const script=html.match(/<script[^>]+src="([^"]+)"[^>]*><\/script>/);
+const style=html.match(/<link[^>]+href="([^"]+\.css)"[^>]*>/);
+const js=await readFile('dist/'+script[1],'utf8');
+const css=await readFile('dist/'+style[1],'utf8');
+const shim="function demoStorage(name) {\n  try {\n    const store = window[name];\n    const probe = 'pulse.storage.probe';\n    store.setItem(probe, '1'); store.removeItem(probe);\n    return store;\n  } catch {\n    const values = new Map();\n    return {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key)};\n  }\n}\nconst localStorage = demoStorage('localStorage'), sessionStorage = demoStorage('sessionStorage');";
+const result=html.replace(script[0],'').replace(style[0],()=>'<style>'+css+'</style>').replace('</body>',()=>'<script type="module">'+shim+'\n'+js.replaceAll('</script','<\\/script')+'</script></body>');
+await mkdir('docs',{recursive:true});
+await writeFile('docs/index.html',result);

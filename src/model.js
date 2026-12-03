@@ -1,0 +1,160 @@
+const organization = 'УК «Северный квартал»';
+const storageKey = 'pulse.demo.v1';
+const initialDate = '2026-12-03T11:00:00+02:00';
+const statuses = {
+  pending: 'В ожидании', work: 'В работе', review: 'В надзоре',
+  reported: 'Решено', closed: 'Решено'
+};
+function makeProblem(id, street, house, title, status, messages, deadline, reason = '') {
+  return { id, street, house, title, status, messages, deadline, reason };
+}
+function message(day, text, source = 'Канал А') {
+  return {date: '2026-' + day, text, source};
+}
+const seeds = [
+  makeProblem('P-024','Лесная','12','Протечка кровли','review',[
+    message('12-03','После дождя снова течёт с потолка в подъезде 2.'),
+    message('12-01','На лестничной площадке мокрая стена.','Канал Б'),
+    message('11-30','С верхнего этажа течёт вода после дождя.')],null,'Повтор после ремонта'),
+  makeProblem('P-021','Садовая','7','Отопление','review',[message('12-02','Батареи на первом этаже холодные.'),message('11-29','В подъезде нет отопления.')],null,'Просрочен ответ УК'),
+  makeProblem('P-019','Лесная','18','Лифт','work',[message('12-01','Лифт останавливается между этажами.'),message('11-30','Лифт отключён.')],'2026-12-04T12:00:00+02:00'),
+  makeProblem('P-018','Лесная','12','Мусоропровод','pending',[message('12-01','В подъезде 1 засор мусоропровода на третьем этаже.')],'2026-12-04T18:00:00+02:00'),
+  makeProblem('P-016','Садовая','7','Горячая вода','closed',[message('11-30','Вода снова горячая.'),message('11-28','Вода едва тёплая.'),message('11-27','Нет горячей воды.')],null)
+];
+const seedEvents = [
+  ['2026-12-03T10:16','Система','Эскалация','Передано в надзор: повтор после ремонта'],
+  ['2026-12-03T10:15','Система','Новое обращение','Добавлено третье обращение о протечке'],
+  ['2026-12-02T14:30',organization,'Отчёт о работах','УК сообщила о завершении работ'],
+  ['2026-12-01T09:00',organization,'Принято в работу','Проблема взята в работу'],
+  ['2026-11-30T10:20','Система','Доставка карточки','Обезличенная карточка доставлена в УК']
+].map(([time,actor,type,description]) => ({time: time+':00+02:00',actor,type,description,id:'P-024'}));
+function loadDemo() {
+  const saved = localStorage.getItem(storageKey);
+  if(saved) return JSON.parse(saved);
+  return {problems:seeds,events:seedEvents,imports:[],drafts:{},letters:[],rules:{accept:3,work:5,repeat:3},role:'uk',clock:initialDate};
+}
+const state = loadDemo();
+export const sessionKey = 'pulse.demo.session';
+export function isInspector() {
+  return sessionStorage.getItem(sessionKey) === 'inspector';
+}
+export function visibleProblems() {
+  return isInspector() ? state.problems.filter(p => p.status === 'review' || p.escalatedAt) : state.problems;
+}
+export function visibleEvents() {
+  if (!isInspector()) return state.events.filter(e => e.id && e.type !== 'Письмо' && e.actor !== 'Инспектор');
+  const ids = new Set(visibleProblems().map(p => p.id));
+  return state.events.filter(e => (!e.id || ids.has(e.id)) && (e.type !== 'Отчёт о работах' || e.forwarded));
+}
+function escalate(p, reason) {
+  p.status = 'review';
+  p.escalatedAt = state.clock;
+  p.reason = reason;
+  p.deadline = null;
+  logEvent(p, 'Эскалация', reason, 'Система');
+}
+let revision = 0;
+const listeners = new Set();
+function notify() {
+  revision++;
+  for (const listener of listeners) listener();
+}
+export const snapshot = () => revision;
+export function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+function save() {
+  localStorage.setItem(storageKey, JSON.stringify(state));
+  notify();
+}
+window.addEventListener('storage', event => {
+  if (event.key === storageKey) { Object.assign(state, loadDemo()); notify(); }
+});
+function address(p) { return 'ул. ' + p.street + ', ' + p.house; }
+function formatDate(value, time=false) {
+  if(!value) return '—';
+  return new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Kaliningrad',day:'2-digit',month:'short',...(time?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(value)).replaceAll('.','');
+}
+function logEvent(p,type,description,actor=organization) {
+  state.events.unshift({time:state.clock,actor,type,description,id:p?.id || ''});
+}
+function afterDays(days) { return new Date(Date.parse(state.clock)+days*86400000).toISOString(); }
+function normalize(value) { return value.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim(); }
+
+// Demo dates start at the moment shown in Figma and advance with elapsed wall time.
+function updateDeadlines() {
+  const now=Date.now();
+  if (!state.startedAt) {
+    state.startedAt=now;
+    save();
+  }
+  state.clock=new Date(Date.parse(initialDate)+Math.max(0,now-state.startedAt)).toISOString();
+  let changed=false;
+  for(const p of state.problems) {
+    if (p.status === 'reported' && !p.deadline && p.reportedAt) {
+      const accepted = state.events.find(e => e.id === p.id && e.type === 'Принято в работу');
+      p.deadline = new Date(Date.parse(accepted?.time || p.reportedAt) + state.rules.work * 86400000).toISOString();
+      changed = true;
+    }
+    const overdueReasons = {
+      pending: 'Просрочен ответ УК',
+      work: 'Истёк срок выполнения работ',
+      reported: 'К сроку выполнения работ нет подтверждения устранения'
+    };
+    if (!overdueReasons[p.status] || !p.deadline || Date.parse(p.deadline) > Date.parse(state.clock)) continue;
+    escalate(p, overdueReasons[p.status]);
+    changed=true;
+  }
+  if(changed)save();
+}
+
+const exampleImport = [{id:'demo-121',street:'Лесная',house:'12',title:'Мусоропровод',text:'Засор в первом подъезде сохраняется.',date:'2026-12-03',source:'Демо-выгрузка'}];
+function importRecords(records,filename) {
+  const keys=['id','street','house','title','text','source','date'];
+  if(!Array.isArray(records)||!records.length||records.length>5000) throw Error('Файл должен содержать от 1 до 5000 записей.');
+  records.forEach((r,i)=>{
+    if(!r || keys.some(k=>typeof r[k]!=='string'||!r[k].trim()||r[k].length>3000) ||
+       !/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||
+       new Date(r.date).toISOString().slice(0,10)!==r.date) throw Error('Проверьте поля и дату в строке '+(i+1)+'.');
+  });
+  const known=new Set(state.problems.flatMap(p=>p.messages.map(m=>m.key).filter(Boolean)));
+  let added=0;
+  let nextId=Math.max(...state.problems.map(p=>Number(p.id.slice(2))))+1;
+  for(const record of records) {
+    const r=Object.fromEntries(keys.map(k=>[k,record[k].trim()]));
+    const key=JSON.stringify([r.source,r.id]);
+    if(known.has(key))continue;
+    known.add(key);
+    const sameIssue = c => [c.street,c.house,c.title].every((v,i)=>normalize(v)===normalize([r.street,r.house,r.title][i]));
+    const inRepeatWindow = c => {
+      if (!c.reportedAt) return false;
+      const day = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Kaliningrad'}).format(new Date(c.reportedAt));
+      const elapsed = Date.parse(r.date) - Date.parse(day);
+      return elapsed >= 0 && elapsed <= state.rules.repeat * 86400000;
+    };
+    let p=state.problems.find(c=>sameIssue(c) && (c.status!=='closed' || inRepeatWindow(c)));
+    if (record.outcome === 'confirmed' && (p?.status !== 'reported' || r.date < new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Kaliningrad'}).format(new Date(p.reportedAt)))) continue;
+    if(!p){
+      p=makeProblem('P-'+String(nextId++).padStart(3,'0'),r.street,r.house,r.title,'pending',[],afterDays(state.rules.accept));
+      state.problems.unshift(p);
+      logEvent(p,'Доставка карточки','Обезличенная карточка доставлена в УК','Система');
+    }
+    p.messages.unshift({date:r.date,text:r.text,source:r.source,key});
+    p.messages.sort((a,b)=>b.date.localeCompare(a.date));
+    logEvent(p,'Новое обращение','Добавлено обращение из выгрузки','Система');
+    if (record.outcome === 'confirmed') {
+      p.status = 'closed';
+      p.deadline = null;
+      logEvent(p, 'Подтверждение', 'Источник подтвердил устранение проблемы', 'Система');
+    } else if (['reported','closed'].includes(p.status) && inRepeatWindow(p)) {
+      escalate(p, 'Повтор после ремонта');
+    }
+    added++;
+  }
+  state.imports.unshift({name:filename,time:state.clock,added,skipped:records.length-added});
+  save();
+  return 'Принято: '+added+'. Дубли: '+(records.length-added)+'.';
+}
+
+export { state, save, updateDeadlines, logEvent, organization, statuses, normalize, address, afterDays, formatDate, importRecords, exampleImport };

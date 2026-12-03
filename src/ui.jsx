@@ -1,0 +1,24 @@
+import React from 'react';
+import { statuses, formatDate } from './model.js';
+
+export function Link({to, id, children, button=false}) {
+  return <a className={button?'btn':undefined} href={'#'+to+(id?'/'+encodeURIComponent(id):'')}>{children}</a>;
+}
+export function Heading({title, sub, children}) {
+  return <div className="page-head"><div><h1>{title}</h1><p className="subtitle">{sub}</p></div>{children}</div>;
+}
+export function Panel({title, sub, children}) {
+  return <section><h2>{title}</h2>{sub && <p className="hint">{sub}</p>}{children}</section>;
+}
+export function Badge({p}) { return <span className={'badge '+p.status}>{statuses[p.status]}</span>; }
+export function Table({cols, rows, empty='Записей нет.'}) {
+  return <><table className="grid-table"><thead><tr>{cols.map(c=><th key={c} scope="col">{c}</th>)}</tr></thead>
+  <tbody>{rows.map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={cols[j]} data-label={cols[j]}>{cell}</td>)}</tr>)}</tbody></table>
+  {!rows.length && <p role="status" className="hint">{empty}</p>}</>;
+}
+export function Timeline({events}) {
+  return events.length?<ul className="timeline">{events.map((e,i)=><li key={i}><time>{formatDate(e.time,true)}</time><span>{e.description}</span></li>)}</ul>:<p className="hint">Событий пока нет.</p>;
+}
+export function Metrics({items}) {
+  return <div className="metrics">{items.map(([label,count,note,to])=><Link key={label} to={to}><span>{label}</span><b>{count}</b><small>{note}</small></Link>)}</div>;
+}

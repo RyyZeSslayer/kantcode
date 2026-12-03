@@ -1,0 +1,69 @@
+import React,{useEffect,useState,useSyncExternalStore} from 'react';
+import {createRoot} from 'react-dom/client';
+import {sessionKey,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
+import {Problems,Detail} from './Problems.jsx';
+import {Overview,Company,Houses,Supervision,Journal} from './Workspace.jsx';
+import {Letters,Imports,Rules,Access} from './Operations.jsx';
+import '../styles.css';
+
+const pages=[
+  ['overview','▪','Обзор',Overview],['problems','≡','Проблемы',Problems],['houses','⌂','Дома',Houses],
+  ['supervision','▤','Надзор',Supervision],['company','▣','Кабинет УК',Company],['import','↑','Импорт',Imports],
+  ['letters','✉','Письма',Letters],['rules','◷','Правила',Rules],['journal','≡','Журнал действий',Journal],['access','◇','Доступ к данным',Access]
+];
+const restricted=new Set(['supervision','import','access','letters']);
+
+function Brand(){return <div className="brand"><b className="brand-mark">Ж</b>ЖКХ Pulse</div>;}
+function Login({onLogin}){
+  const [error,setError]=useState(''),[info,setInfo]=useState('');
+  function submit(e){
+    e.preventDefault();const form=new FormData(e.currentTarget);
+    const login=form.get('username').trim();
+    if(['demo','inspector'].includes(login) && form.get('password')==='pulse39')onLogin(login);
+    else {setInfo('');setError('Проверьте логин и пароль демоаккаунта.');}
+  }
+  return <main className="login-page"><section className="login-panel">
+    <Brand/><h1>Вход в кабинет</h1><p className="hint">Введите логин и пароль сотрудника.</p>
+    <form onSubmit={submit}><label>Логин<input name="username" required autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Введите логин"/></label>
+    <label>Пароль<input type="password" name="password" required autoComplete="current-password" placeholder="Введите пароль"/></label>
+    {error&&<p role="alert" className="login-error">{error}</p>}<button className="btn">Войти</button></form>
+    <button className="secondary" onClick={()=>{setError('');setInfo('Вход через Госуслуги пока недоступен. Используйте демоаккаунт ниже.');}}>Войти через Госуслуги</button>
+    {info&&<p role="status">{info}</p>}<div className="credentials">Демоаккаунты <span>УК · <b>demo</b></span><span>Жилищный надзор · <b>inspector</b></span><span>Пароль для обоих · <b>pulse39</b></span></div>
+  </section></main>;
+}
+function subscribeRoute(fn){window.addEventListener('hashchange',fn);return ()=>window.removeEventListener('hashchange',fn);}
+function Workspace({logout}){
+  useSyncExternalStore(subscribe,snapshot);
+  const hash=useSyncExternalStore(subscribeRoute,()=>location.hash);
+  const [route,id]=hash.slice(1).split('/');
+  const [menu,setMenu]=useState(false);
+  const inspector=isInspector();
+  const accessible=pages.filter(([key])=>inspector ? key!=='company' : !restricted.has(key));
+  const home=inspector?'supervision':'company';
+  const page=route==='problem'?['problem','','Карточка проблемы',Detail]:accessible.find(([k])=>k===route);
+  const [key,,title,Screen]=page || accessible.find(([k])=>k===home);
+  const cases=visibleProblems();
+  const p=id ? cases.find(c=>c.id===id) : (key==='company' && cases.find(c=>c.status==='pending')) || cases[0];
+  const unavailable=(!page && !!route) || (['problem','company','houses','letters'].includes(key) && (!p || (key==='problem' && !id)));
+  useEffect(()=>{
+    document.title=title+' · ЖКХ Pulse';setMenu(false);updateDeadlines();window.scrollTo(0,0);
+  },[hash,title]);
+  useEffect(()=>{
+    const tick=setInterval(updateDeadlines,60000);
+    function escape(e){if(e.key==='Escape')setMenu(false);}
+    window.addEventListener('keydown',escape);return ()=>{clearInterval(tick);window.removeEventListener('keydown',escape);};
+  },[]);
+  return <>{menu&&<button className="menu-shade" aria-label="Закрыть меню" onClick={()=>setMenu(false)}/>}
+  <aside className={'sidebar'+(menu?' open':'')} id="sidebar"><Brand/><div className="workspace">Рабочее пространство</div>
+  <nav aria-label="Рабочие разделы">{accessible.map(([k,glyph,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'problems':key)?'page':undefined}><i aria-hidden="true">{glyph}</i>{label}</a>)}</nav>
+  <footer>Калининградская область</footer></aside>
+  <div className="shell"><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}>☰</button><div className="breadcrumb">Рабочая панель <span>/</span> {title}</div><span className="demo">Данные для демо</span>
+  <span className="role">{inspector?'Жилищный надзор':'Кабинет УК'}</span><button className="logout" onClick={logout}>Выйти</button></header>
+  <main><div id="view">{unavailable?<section><h1>{page && !id && !cases.length?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем →</a></section>:<Screen key={key+'/'+(p?.id||'')} p={p}/>}</div></main></div></>;
+}
+function App(){
+  const [signed,setSigned]=useState(()=>['demo','inspector'].includes(sessionStorage.getItem(sessionKey)));
+  if(!signed)return <Login onLogin={login=>{sessionStorage.setItem(sessionKey,login);setSigned(true);}}/>;
+  return <Workspace logout={()=>{sessionStorage.removeItem(sessionKey);location.hash='';setSigned(false);document.title='Вход · ЖКХ Pulse';}}/>;
+}
+createRoot(document.getElementById('root')).render(<App/>);
