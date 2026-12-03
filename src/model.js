@@ -37,14 +37,25 @@ function loadDemo() {
     addDemoCases(db,Date.parse(initialDate)+elapsed,archiveTime);
     localStorage.setItem(storageKey,JSON.stringify(db));
   }
+  if (!Array.isArray(db.inbox)) {
+    const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kaliningrad'}).format(new Date(db.clock));
+    db.inbox=[
+      ['Освещение подъезда','В подъезде погас свет на трёх этажах.'],
+      ['Входная дверь','Дверь подъезда не закрывается.'],
+      ['Уборка подъезда','После ремонта на лестнице остался строительный мусор.']
+    ].map(([title,text],i)=>({id:'МРК-'+(i+1),source:'Демо-приёмная',street:'Портовая',house:'14',date,title,text}));
+    localStorage.setItem(storageKey,JSON.stringify(db));
+  }
   return db;
 }
 const state = loadDemo();
 export const sessionKey = 'pulse.demo.session';
+export function role(){return sessionStorage.getItem(sessionKey);}
 export function isInspector() {
   return sessionStorage.getItem(sessionKey) === 'inspector';
 }
 export function visibleProblems() {
+  if(role()==='oms')return state.problems.filter(p=>state.inbox.some(r=>r.problemId===p.id));
   return isInspector() ? state.problems.filter(p => p.status === 'review' || p.escalatedAt) : state.problems;
 }
 export function activeProblem(p) {
@@ -63,11 +74,14 @@ export function byDeadline(a,b) {
   return (Date.parse(a.deadline)||Infinity)-(Date.parse(b.deadline)||Infinity) || a.id.localeCompare(b.id);
 }
 export function visibleEvents() {
+  if(role()==='mrk')return state.events;
+  if(role()==='oms')return state.events.filter(e=>visibleProblems().some(p=>p.id===e.id));
   if (!isInspector()) return state.events.filter(e => e.id && e.type !== 'Письмо' && (e.actor !== 'Инспектор' || ['Доработка','Подтверждение','Результат выезда','Назначение выезда'].includes(e.type)));
   const ids = new Set(visibleProblems().map(p => p.id));
   return state.events.filter(e => (!e.id || ids.has(e.id)) && (e.type !== 'Отчёт о работах' || e.forwarded));
 }
 function escalate(p, reason) {
+  if(p.deadline && Date.parse(p.deadline)<=Date.parse(state.clock))p.missedDeadline=p.deadline;
   p.status = 'review';
   p.awaitingReview=false;
   delete p.resolvedAt;
@@ -160,7 +174,7 @@ function updateDeadlines() {
 }
 
 const exampleImport = [{id:'demo-121',street:'Лесная',house:'12',title:'Мусоропровод',text:'Засор в первом подъезде сохраняется.',date:'2026-12-03',source:'Демо-выгрузка'}];
-function importRecords(records,filename) {
+function validateRecords(records) {
   const keys=['id','street','house','title','text','source','date'];
   if(!Array.isArray(records)||!records.length||records.length>5000) throw Error('Файл должен содержать от 1 до 5000 записей.');
   records.forEach((r,i)=>{
@@ -168,6 +182,10 @@ function importRecords(records,filename) {
        !/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||
        new Date(r.date).toISOString().slice(0,10)!==r.date) throw Error('Проверьте поля и дату в строке '+(i+1)+'.');
   });
+  return keys;
+}
+function importRecords(records,filename,assignment=false) {
+  const keys=validateRecords(records);
   updateDeadlines();
   const known=new Set(state.problems.flatMap(p=>p.messages.map(m=>m.key).filter(Boolean)));
   let added=0, duplicates=0, unmatched=0;
@@ -191,7 +209,7 @@ function importRecords(records,filename) {
       state.problems.unshift(p);
       logEvent(p,'Доставка карточки','Обезличенная карточка доставлена в УК','Система');
     }
-    p.messages.unshift({date:r.date,text:r.text,source:r.source,key});
+    p.messages.unshift({date:r.date,text:r.text,source:r.source,key,...(record.outcome==='confirmed'?{outcome:'confirmed'}:{})});
     p.messages.sort((a,b)=>b.date.localeCompare(a.date));
     logEvent(p,'Новое обращение','Добавлено обращение из выгрузки','Система');
     if (record.outcome === 'confirmed') {
@@ -204,9 +222,57 @@ function importRecords(records,filename) {
     }
     added++;
   }
+  if(assignment)return {added,unmatched};
   state.imports.unshift({name:filename,time:state.clock,added,skipped:duplicates,unmatched});
   save();
   return 'Принято: '+added+'. Дубли: '+duplicates+'. Без подходящего отчёта: '+unmatched+'.';
 }
 
 export { state, save, updateDeadlines, logEvent, organization, statuses, normalize, address, afterDays, formatDate, importRecords, exampleImport };
+
+function receiptKey(record){return JSON.stringify([record.source,record.id]);}
+export function receiveRecords(records,filename){
+  if(role()!=='mrk')throw Error('Приём доступен координатору МРК.');
+  const keys=validateRecords(records);
+  const known=new Set([...state.inbox.map(receiptKey),...state.problems.flatMap(p=>p.messages.map(m=>m.key))]);
+  let added=0;
+  for(const record of records){
+    const row=Object.fromEntries(keys.map(k=>[k,record[k].trim()]));
+    const key=receiptKey(row);
+    if(known.has(key))continue;
+    if(record.outcome==='confirmed')row.outcome='confirmed';
+    state.inbox.unshift(row);known.add(key);added++;
+  }
+  state.imports.unshift({name:filename,time:state.clock,added,skipped:records.length-added});
+  save();
+  return 'Во входящих МРК: '+added+'. Дубли: '+(records.length-added)+'.';
+}
+export function dispatchReceipt(row){
+  if(role()!=='mrk'||!state.inbox.includes(row)||row.problemId)return;
+  const result=importRecords([row],null,true);
+  if(result.unmatched)throw Error('Для подтверждения пока нет подходящего отчёта.');
+  const p=state.problems.find(p=>p.messages.some(m=>m.key===receiptKey(row)));
+  if(!p)throw Error('Не удалось связать поручение с карточкой.');
+  row.problemId=p.id;row.sentAt=state.clock;
+  logEvent(p,'Поручение МРК','Обращение направлено в ОМС и '+organization,'Координатор МРК');
+  save();
+}
+export function coordinatorSignals(){
+  const active=state.problems.filter(p=>!p.archivedAt&&p.status!=='closed');
+  const overdue=active.filter(p=>p.status==='review'&&(/просроч|срок/i.test(p.reason)||p.missedDeadline));
+  const repeats=active.filter(p=>/повтор после ремонта/i.test(p.reason));
+  const houses=new Map();
+  const today=Date.parse(recentWindow().end);
+  function count(p,date){
+    const age=(today-Date.parse(date.slice(0,10)))/86400000;
+    if(age<0||age>=35)return;
+    const label=address(p), key=normalize(label);
+    const house=houses.get(key)||{label,recent:0,previous:0};
+    house[age<7?'recent':'previous']++;
+    houses.set(key,house);
+  }
+  for(const p of state.problems)for(const m of p.messages)if(m.outcome!=='confirmed')count(p,m.date);
+  for(const r of state.inbox)if(!r.problemId&&r.outcome!=='confirmed')count(r,r.date);
+  const spikes=[...houses.values()].filter(h=>h.recent>=3&&h.recent>=2*h.previous/4).sort((a,b)=>b.recent-a.recent);
+  return {overdue,repeats,spikes};
+}

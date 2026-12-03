@@ -1,7 +1,7 @@
 import {WorkReport} from './WorkReport.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
-import {resolutionTime,activeProblem,recentWindow,byDeadline,address,formatDate,normalize,visibleProblems,visibleEvents,isInspector,statuses} from './model.js';
+import {role,resolutionTime,activeProblem,recentWindow,byDeadline,address,formatDate,normalize,visibleProblems,visibleEvents,isInspector,statuses} from './model.js';
 import {Heading,Panel,Link,Table,Badge,Timeline} from './ui.jsx';
 
 const housingCategories=['Протечка кровли','Отопление','Лифт','Мусоропровод','Горячая вода','Холодное водоснабжение','Водоотведение и канализация','Электроснабжение','Освещение подъезда','Вентиляция','Сырость и плесень','Подтопление подвала','Межпанельные швы','Фасад и балконы','Окна и двери подъезда','Лестницы и перила','Домофон','Доступная среда','Уборка подъезда','Вывоз ТКО','Контейнерная площадка','Дворовое освещение','Уборка снега и наледи','Детская площадка','Благоустройство двора','Начисления за ЖКУ'];
@@ -52,5 +52,5 @@ export function Detail({p}) {
   <div className={'notice '+(p.status==='review'?'alert':'')}><div><b>{p.reason||statuses[p.status]}</b><p>{p.messages[0].text}</p></div></div>
   <div className="columns"><Panel title="Связанные обращения"><Table cols={['Дата','Обезличенный текст','Источник']} rows={p.messages.map(m=>[formatDate(m.date),m.text,m.source])}/></Panel>
   <Panel title="Объект и обработка"><p>УК «Северный квартал»</p><p><Link to="houses" id={p.id}>{address(p)}</Link></p><Badge p={p}/><p>Срок: {formatDate(p.deadline,true)}</p></Panel></div>
-  <WorkReport p={p}/><Panel title="Хронология"><Timeline events={visibleEvents().filter(e=>e.id===p.id)}/></Panel></>;
+  {['demo','inspector'].includes(role())&&<WorkReport p={p}/>}<Panel title="Хронология"><Timeline events={visibleEvents().filter(e=>e.id===p.id)}/></Panel></>;
 }

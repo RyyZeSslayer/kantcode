@@ -1,6 +1,6 @@
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
-import {state,activeProblem,isInspector,visibleProblems,statuses,organization,address,save,formatDate,logEvent,importRecords,exampleImport} from './model.js';
+import {state,activeProblem,isInspector,visibleProblems,statuses,organization,address,save,formatDate,logEvent,receiveRecords,exampleImport} from './model.js';
 import {Heading,Panel,Table} from './ui.jsx';
 
 export function Letters({p}){
@@ -52,10 +52,10 @@ export function Imports(){
     e.preventDefault();const file=e.currentTarget.elements.upload.files[0];
     try{
       if(file.size>5*1024*1024)throw Error('Максимальный размер файла — 5 МБ.');
-      setFeedback(importRecords(JSON.parse(await file.text()),file.name));
+      setFeedback(receiveRecords(JSON.parse(await file.text()),file.name));
     }catch(error){setFeedback(error instanceof SyntaxError?'Проверьте формат JSON.':error.message);}
   }
-  return <><Heading title="Импорт обращений" sub="Загрузка обезличенных записей и проверка дубликатов."/><Panel title="Загрузка выгрузки" sub="Используйте формат примера. Повторные идентификаторы источника пропускаются. Для подтверждения устранения добавьте к записи поле outcome со значением confirmed.">
+  return <><Heading title="Импорт обращений" sub="Обезличенные обращения поступят во входящие МРК."/><Panel title="Загрузка выгрузки" sub="Используйте формат примера. Повторные идентификаторы источника пропускаются. Для подтверждения устранения добавьте к записи поле outcome со значением confirmed.">
     <form onSubmit={submit}><label>Обезличенные обращения · JSON<input type="file" name="upload" accept=".json,application/json" required/></label><div className="actions"><button className="btn">Загрузить файл</button><a className="secondary" download="appeals-demo.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(exampleImport,null,2))}>Скачать пример JSON</a></div></form><p role="status">{feedback}</p></Panel>
     <Panel title="История загрузок"><Table cols={['Выгрузка','Дата','Принято','Дубли','Без подходящего отчёта']} rows={state.imports.map(i=>[i.name,formatDate(i.time,true),i.added,i.skipped,i.unmatched||0])}/></Panel></>;
 }

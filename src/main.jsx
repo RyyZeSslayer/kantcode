@@ -4,7 +4,10 @@ import {appointmentNotice,sessionKey,activeProblem,isInspector,visibleProblems,s
 import {Archive,Deadlines,Problems,Detail} from './Problems.jsx';
 import {Overview,Company,Houses,Supervision,Journal} from './Workspace.jsx';
 import {Letters,Imports,Rules,Access} from './Operations.jsx';
+import {Coordinator,Assignments} from './Coordinator.jsx';
+import {role} from './model.js';
 import '../styles.css';
+const accounts={mrk:'Координатор МРК',oms:'Кабинет ОМС',demo:'Кабинет УК',inspector:'Жилищный надзор'};
 
 const pages=[
   ['overview','▪','Обзор',Overview],['problems','≡','Проблемы',Problems],['deadlines','◷','Ближайшие сроки',Deadlines],['houses','⌂','Дома',Houses],
@@ -19,7 +22,7 @@ function Login({onLogin}){
   function submit(e){
     e.preventDefault();const form=new FormData(e.currentTarget);
     const login=form.get('username').trim();
-    if(['demo','inspector'].includes(login) && form.get('password')==='pulse39')onLogin(login);
+    if(Object.keys(accounts).includes(login) && form.get('password')==='pulse39')onLogin(login);
     else {setInfo('');setError('Проверьте логин и пароль демоаккаунта.');}
   }
   return <main className="login-page"><section className="login-panel">
@@ -28,7 +31,7 @@ function Login({onLogin}){
     <label>Пароль<input type="password" name="password" required autoComplete="current-password" placeholder="Введите пароль"/></label>
     {error&&<p role="alert" className="login-error">{error}</p>}<button className="btn">Войти</button></form>
     <button className="secondary" onClick={()=>{setError('');setInfo('Вход через Госуслуги пока недоступен. Используйте демоаккаунт ниже.');}}>Войти через Госуслуги</button>
-    {info&&<p role="status">{info}</p>}<div className="credentials">Демоаккаунты <span>УК · <b>demo</b></span><span>Жилищный надзор · <b>inspector</b></span><span>Пароль для обоих · <b>pulse39</b></span></div>
+    {info&&<p role="status">{info}</p>}<div className="credentials">Демоаккаунты <span>Координатор МРК · <b>mrk</b></span><span>ОМС · <b>oms</b></span><span>УК · <b>demo</b></span><span>Жилищный надзор · <b>inspector</b></span><span>Общий пароль · <b>pulse39</b></span></div>
   </section></main>;
 }
 function subscribeRoute(fn){window.addEventListener('hashchange',fn);return ()=>window.removeEventListener('hashchange',fn);}
@@ -40,12 +43,15 @@ function Workspace({logout}){
   const initialStatus=new URLSearchParams(query).get('status') || '';
   const [menu,setMenu]=useState(false);
   const inspector=isInspector();
-  const accessible=pages.filter(([key])=>inspector ? key!=='company' : !restricted.has(key));
-  const home=inspector?'supervision':'company';
+  const coordinator=role()==='mrk',municipal=role()==='oms';
+  const accessible=coordinator||municipal
+    ? [[ 'overview','▪',coordinator?'Сводка МРК':'Поручения',coordinator?Coordinator:Assignments],...pages.filter(([k])=>(coordinator?['problems','houses','import','journal','rules']:['problems','houses','journal']).includes(k))]
+    : pages.filter(([key])=>inspector ? !['company','import'].includes(key) : !restricted.has(key));
+  const home=coordinator||municipal?'overview':inspector?'supervision':'company';
   const page=route==='problem'?['problem','','Карточка проблемы',Detail]:accessible.find(([k])=>k===route);
   const [key,,title,Screen]=page || accessible.find(([k])=>k===home);
   const cases=visibleProblems();
-  const visits=cases.filter(c=>c.visitPlannedAt && c.status==='review' && (inspector||c.visitAt));
+  const visits=coordinator||municipal?[]:cases.filter(c=>c.visitPlannedAt && c.status==='review' && (inspector||c.visitAt));
   const p=id ? cases.find(c=>c.id===id) : (key==='company' && cases.find(c=>c.status==='pending')) || (key==='letters'?(cases.find(activeProblem)||cases[0]):key==='houses'?cases.find(activeProblem):cases[0]);
   const unavailable=(!page && !!route) || (['problem','company','houses','letters'].includes(key) && (!p || (key==='problem' && !id)));
   useEffect(()=>{
@@ -61,11 +67,11 @@ function Workspace({logout}){
   <nav aria-label="Рабочие разделы">{accessible.map(([k,glyph,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'problems':key)?'page':undefined}><i aria-hidden="true">{glyph}</i>{label}</a>)}</nav>
   <footer>Калининградская область</footer></aside>
   <div className="shell"><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}>☰</button><div className="breadcrumb">Рабочая панель <span>/</span> {title}</div><span className="demo">Данные для демо</span>
-  <span className="role">{inspector?'Жилищный надзор':'Кабинет УК'}</span><button className="logout" onClick={logout}>Выйти</button></header>
-  <main><div id="view">{visits.some(c=>key!=='problem'||c.id!==id)&&<section aria-label="Уведомления о проверках"><h2>Выездные проверки</h2>{visits.filter(c=>key!=='problem'||c.id!==id).map(c=><p key={c.id}><a href={'#problem/'+c.id}>{c.title} · ул. {c.street}, {c.house}</a> — {c.visitAt?appointmentNotice(c):'требуется назначить дату и время' }</p>)}</section>}{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем →</a></section>:<Screen key={key+'/'+(p?.id||'')+'/'+initialStatus} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
+  <span className="role">{accounts[role()]}</span><button className="logout" onClick={logout}>Выйти</button></header>
+  <main><div id="view">{visits.some(c=>key!=='problem'||c.id!==id)&&<section aria-label="Уведомления о проверках"><h2>Выездные проверки</h2>{visits.filter(c=>key!=='problem'||c.id!==id).map(c=><p key={c.id}><a href={'#problem/'+c.id}>{c.title} · ул. {c.street}, {c.house}</a> — {c.visitAt?appointmentNotice(c):'требуется назначить дату и время' }</p>)}</section>}{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем →</a></section>:<Screen key={key+'/'+(id||'')+'/'+initialStatus} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
 }
 function App(){
-  const [signed,setSigned]=useState(()=>['demo','inspector'].includes(sessionStorage.getItem(sessionKey)));
+  const [signed,setSigned]=useState(()=>Object.keys(accounts).includes(sessionStorage.getItem(sessionKey)));
   if(!signed)return <Login onLogin={login=>{sessionStorage.setItem(sessionKey,login);setSigned(true);}}/>;
   return <Workspace logout={()=>{sessionStorage.removeItem(sessionKey);location.hash='';setSigned(false);document.title='Вход · ЖКХ Pulse';}}/>;
 }
