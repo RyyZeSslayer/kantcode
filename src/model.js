@@ -111,6 +111,14 @@ function logEvent(p,type,description,actor=organization) {
 function afterDays(days) { return new Date(Date.parse(state.clock)+days*86400000).toISOString(); }
 function normalize(value) { return value.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim(); }
 
+const liftBreakdownTitles=new Set(['лифт','поломка лифта','неисправность лифта','не работает лифт','лифт не работает','сломался лифт','лифт сломан']);
+function issueKey(record){
+  const street=normalize(record.street).replace(/^(?:ул|улица) /u,'');
+  const house=normalize(record.house).replace(/^(?:д|дом) /u,'');
+  const title=normalize(record.title);
+  return JSON.stringify([street,house,liftBreakdownTitles.has(title)?'лифт':title]);
+}
+
 // Demo dates start at the moment shown in Figma and advance with elapsed wall time.
 export function resolutionTime(p) {
   return p.resolvedAt || state.events.find(e=>e.id===p.id && e.type==='Подтверждение')?.time || p.reportedAt || p.messages[0]?.date;
@@ -183,14 +191,14 @@ function importRecords(records,filename) {
     const r=Object.fromEntries(keys.map(k=>[k,record[k].trim()]));
     const key=JSON.stringify([r.source,r.id]);
     if(known.has(key)){duplicates++;continue;}
-    const sameIssue = c => [c.street,c.house,c.title].every((v,i)=>normalize(v)===normalize([r.street,r.house,r.title][i]));
+    const keyForIssue=issueKey(r);
     const inRepeatWindow = c => {
       if (!c.reportedAt) return false;
       const day = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Kaliningrad'}).format(new Date(c.reportedAt));
       const elapsed = Date.parse(r.date) - Date.parse(day);
       return elapsed >= 0 && elapsed <= state.rules.repeat * 86400000;
     };
-    let p=state.problems.find(c=>!c.archivedAt && sameIssue(c) && (c.status!=='closed' || inRepeatWindow(c)));
+    let p=state.problems.find(c=>!c.archivedAt && issueKey(c)===keyForIssue && (c.status!=='closed' || inRepeatWindow(c)));
     if (record.outcome === 'confirmed' && (p?.status !== 'reported' || r.date < new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Kaliningrad'}).format(new Date(p.reportedAt)))) {unmatched++;continue;}
     known.add(key);
     if(!p){

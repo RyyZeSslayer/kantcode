@@ -53,7 +53,9 @@ function Workspace({logout}){
   const p=id ? cases.find(c=>c.id===id) : (key==='letters'?(cases.find(activeProblem)||cases[0]):key==='houses'?(cases.find(activeProblem)||cases[0]):cases[0]);
   const unavailable=(!page && !!route) || (['problem','houses','letters'].includes(key) && (!p || (key==='problem' && !id)));
   useEffect(()=>{
-    document.title=title+' · ЖКХ Pulse';setMenu(false);updateDeadlines();window.scrollTo(0,0);
+    document.title=title+' · ЖКХ Pulse';setMenu(false);updateDeadlines();
+    const work=new URLSearchParams(query).get('action')==='work' && document.getElementById('problem-work');
+    if(work?.firstElementChild){work.focus();work.scrollIntoView({block:'start'});}else window.scrollTo(0,0);
   },[hash,title]);
   useEffect(()=>{
     const tick=setInterval(updateDeadlines,60000);

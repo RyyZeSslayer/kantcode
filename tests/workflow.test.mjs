@@ -51,3 +51,14 @@ test('Демонабор дополняет прежнюю базу один р�
   assert.equal(JSON.stringify(db),once);
   assert.equal(db.problems[0],old);
 });
+
+test('Пять жалоб на лифт одного дома объединяются без потери сообщений',async()=>{
+  const {state,importRecords}=await import('../src/model.js');
+  const titles=['Лифт','Поломка лифта','Не работает лифт','Лифт не работает','Неисправность лифта'];
+  const records=titles.map((title,i)=>({title,street:i?'ул. Тестовая':'Тестовая',house:'77',source:'Приёмная',id:'lift-'+i,text:'Сообщение '+i,date:'2026-12-06'}));
+  importRecords(records,'Лифт');
+  importRecords(records,'Повторная загрузка');
+  const cases=state.problems.filter(p=>p.house==='77');
+  assert.equal(cases.length,1);
+  assert.equal(cases[0].messages.length,5);
+});

@@ -52,5 +52,5 @@ export function Detail({p}) {
   <div className={'notice '+(p.status==='review'?'alert':'')}><div><b>{p.reason||statuses[p.status]}</b><p>{p.messages[0].text}</p></div></div>
   <div className="columns"><Panel title="Связанные обращения"><Table cols={['Дата','Обезличенный текст','Источник']} rows={p.messages.map(m=>[formatDate(m.date),m.text,m.source])}/></Panel>
   <Panel title="Объект и обработка"><p>УК «Северный квартал»</p><p><Link to="houses" id={p.id}>{address(p)}</Link></p><Badge p={p}/><p>Срок: {formatDate(p.deadline,true)}</p></Panel></div>
-  {['demo','inspector'].includes(role())&&<WorkReport p={p}/>}<Panel title="Хронология"><Timeline events={visibleEvents().filter(e=>e.id===p.id)}/></Panel></>;
+  {['demo','inspector'].includes(role())&&<div id="problem-work" tabIndex={-1}><WorkReport p={p}/></div>}<Panel title="Хронология"><Timeline events={visibleEvents().filter(e=>e.id===p.id)}/></Panel></>;
 }

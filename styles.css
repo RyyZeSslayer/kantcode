@@ -169,10 +169,7 @@ hr { border:0;border-top:1px solid var(--line);margin:22px 0 }
 .metrics .signal {font:inherit;text-align:left;cursor:pointer;border-top:3px solid #28847b}
 .metrics .signal:hover {background:#f3fbf9}
 #incoming,#spikes {margin-bottom:20px}
-.grid-table tr.soon,.grid-table tr.overdue,.grid-table tr.urgent {background:#ffe5e4}
-.grid-table tr.urgent {animation:deadline-pulse 2s ease-in-out infinite}
-@keyframes deadline-pulse {50%{background:#ffbcb9}}
-@media(prefers-reduced-motion:reduce){.grid-table tr.urgent{animation:none;background:#ffbcb9}}
+.grid-table tr:is(.soon,.urgent,.overdue) td[data-label="Срок"] {color:#ab252b;font-weight:650}
 .time-note {display:block;color:#9c2729;font-weight:650}
 .bell {position:relative}
 .bell summary {cursor:pointer;list-style:none;padding:7px;color:#183346;white-space:nowrap}
