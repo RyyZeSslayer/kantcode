@@ -1,11 +1,11 @@
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
-import {state,isInspector,visibleProblems,statuses,organization,address,save,formatDate,logEvent,importRecords,exampleImport} from './model.js';
+import {state,activeProblem,isInspector,visibleProblems,statuses,organization,address,save,formatDate,logEvent,importRecords,exampleImport} from './model.js';
 import {Heading,Panel,Table} from './ui.jsx';
 
 export function Letters({p}){
   const key='inspector/'+p.id, recipient=organization;
-  const cases=visibleProblems();
+  const cases=visibleProblems().filter(c=>activeProblem(c)||c.id===p.id);
   const [body,setBody]=useState(()=>state.drafts[key]??('По адресу '+address(p)+' зарегистрировано обращений: '+p.messages.length+'. Тема — '+p.title+'.\n\n'+p.messages[0].text+'\n\nТекущий статус: '+statuses[p.status]+'. '+p.reason+'\n\nПросим проверить обстоятельства и сообщить о принятых мерах.'));
   const [feedback,setFeedback]=useState('');
   const nearby=cases.filter(c=>c.street===p.street);

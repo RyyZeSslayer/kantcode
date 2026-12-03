@@ -41,6 +41,21 @@ export function isInspector() {
 export function visibleProblems() {
   return isInspector() ? state.problems.filter(p => p.status === 'review' || p.escalatedAt) : state.problems;
 }
+export function activeProblem(p) {
+  return p.status !== 'reported' && p.status !== 'closed';
+}
+export function recentWindow() {
+  const end = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kaliningrad'}).format(new Date(state.clock));
+  const start = new Date(Date.parse(end)-29*86400000).toISOString().slice(0,10);
+  return {start,end};
+}
+export function recentProblem(p) {
+  const {start,end}=recentWindow();
+  return p.messages.some(m=>m.date>=start && m.date<=end);
+}
+export function byDeadline(a,b) {
+  return (Date.parse(a.deadline)||Infinity)-(Date.parse(b.deadline)||Infinity) || a.id.localeCompare(b.id);
+}
 export function visibleEvents() {
   if (!isInspector()) return state.events.filter(e => e.id && e.type !== 'Письмо' && e.actor !== 'Инспектор');
   const ids = new Set(visibleProblems().map(p => p.id));

@@ -1,13 +1,13 @@
 import React,{useEffect,useState,useSyncExternalStore} from 'react';
 import {createRoot} from 'react-dom/client';
-import {sessionKey,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
-import {Problems,Detail} from './Problems.jsx';
+import {sessionKey,activeProblem,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
+import {Deadlines,Problems,Detail} from './Problems.jsx';
 import {Overview,Company,Houses,Supervision,Journal} from './Workspace.jsx';
 import {Letters,Imports,Rules,Access} from './Operations.jsx';
 import '../styles.css';
 
 const pages=[
-  ['overview','▪','Обзор',Overview],['problems','≡','Проблемы',Problems],['houses','⌂','Дома',Houses],
+  ['overview','▪','Обзор',Overview],['problems','≡','Проблемы',Problems],['deadlines','◷','Ближайшие сроки',Deadlines],['houses','⌂','Дома',Houses],
   ['supervision','▤','Надзор',Supervision],['company','▣','Кабинет УК',Company],['import','↑','Импорт',Imports],
   ['letters','✉','Письма',Letters],['rules','◷','Правила',Rules],['journal','≡','Журнал действий',Journal],['access','◇','Доступ к данным',Access]
 ];
@@ -43,7 +43,7 @@ function Workspace({logout}){
   const page=route==='problem'?['problem','','Карточка проблемы',Detail]:accessible.find(([k])=>k===route);
   const [key,,title,Screen]=page || accessible.find(([k])=>k===home);
   const cases=visibleProblems();
-  const p=id ? cases.find(c=>c.id===id) : (key==='company' && cases.find(c=>c.status==='pending')) || cases[0];
+  const p=id ? cases.find(c=>c.id===id) : (key==='company' && cases.find(c=>c.status==='pending')) || (['houses','letters'].includes(key)?cases.find(activeProblem):cases[0]);
   const unavailable=(!page && !!route) || (['problem','company','houses','letters'].includes(key) && (!p || (key==='problem' && !id)));
   useEffect(()=>{
     document.title=title+' · ЖКХ Pulse';setMenu(false);updateDeadlines();window.scrollTo(0,0);
