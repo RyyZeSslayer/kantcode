@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {state,isInspector,save,updateDeadlines,afterDays,logEvent,formatDate} from './model.js';
+import {appointmentNotice,address,state,isInspector,save,updateDeadlines,afterDays,logEvent,formatDate} from './model.js';
 import {Panel} from './ui.jsx';
 
 const templates=[
@@ -34,13 +34,29 @@ function Attachment({file}){
 }
 function Inspection({p}){
   const [outcome,setOutcome]=useState(''),[notes,setNotes]=useState('');
+  const [slot,setSlot]=useState(''),[error,setError]=useState('');
+  function schedule(e){
+    e.preventDefault();
+    if(!isInspector()||p.status!=='review'||!p.visitPlannedAt||p.visitAt)return;
+    updateDeadlines();
+    const time=Date.parse(slot+'+02:00');
+    if(!Number.isFinite(time)||time<=Date.parse(state.clock)){
+      setError('Выберите будущее время по часам демостенда.');return;
+    }
+    p.visitAt=new Date(time).toISOString();
+    logEvent(p,'Назначение выезда',appointmentNotice(p),'Инспектор');
+    setError('');setSlot('');save();
+  }
   function record(e){
     e.preventDefault();
     if(!isInspector()||p.status!=='review'||!p.visitPlannedAt||!notes.trim()||!['fixed','open'].includes(outcome))return;
     updateDeadlines();
+    if(!p.visitAt||Date.parse(p.visitAt)>Date.parse(state.clock)){setError('Результат можно внести после назначенного времени.');return;}
+    setError('');
     const fixed=outcome==='fixed';
-    p.inspections=[...(p.inspections||[]),{time:state.clock,fixed,notes:notes.trim()}];
+    p.inspections=[...(p.inspections||[]),{time:state.clock,scheduledAt:p.visitAt,fixed,notes:notes.trim()}];
     p.awaitingReview=false;
+    if(!fixed)delete p.visitAt;
     if(fixed){
       p.status='closed';
       p.resolvedAt=state.clock;
@@ -51,7 +67,10 @@ function Inspection({p}){
   }
   return <div><h3>Выездная проверка</h3>
     {p.inspections?.map((v,i)=><article key={i}><strong>{formatDate(v.time,true)} · {v.fixed?'Устранение подтверждено':'Проблема сохраняется'}</strong><p>{v.notes}</p></article>)}
-    {isInspector()&&p.status==='review'&&<form onSubmit={record}>
+    {p.visitAt&&p.status==='review'&&<p className="notice" role="status">{appointmentNotice(p)}</p>}
+    {!p.visitAt&&p.status==='review'&&(isInspector()?<form onSubmit={schedule}><p>Место проверки — {address(p)}. Сейчас на демостенде {formatDate(state.clock,true)}.</p><label>Дата и время выезда (Калининград)<input type="datetime-local" required value={slot} onChange={e=>setSlot(e.target.value)}/></label><button className="btn" disabled={!slot}>Назначить выезд</button></form>:<p>ЖКХ назначает время проверки по адресу {address(p)}.</p>)}
+    {error&&<p role="alert">{error}</p>}
+    {isInspector()&&p.status==='review'&&p.visitAt&&<form onSubmit={record}>
       <fieldset><legend>Итог осмотра на месте</legend>{[['open','Проблема сохраняется'],['fixed','Устранение подтверждено']].map(([value,label])=><label key={value} style={{display:'flex',alignItems:'center'}}><input type="radio" name="inspection" style={{width:'auto'}} required checked={outcome===value} onChange={()=>setOutcome(value)}/>{label}</label>)}</fieldset>
       <label>Результат выездной проверки<textarea required maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
       <button className="btn" disabled={!outcome||!notes.trim()}>{outcome==='fixed'?'Зафиксировать результат и закрыть задачу':'Сохранить результат выезда'}</button>
@@ -82,7 +101,7 @@ export function WorkReport({p}){
     logEvent(p,'Доработка','ЖКХ вернуло отчёт на доработку: '+instructions,'Инспектор');
     if(!p.visitPlannedAt && p.reports.filter(r=>r.revision).length===3){
       p.visitPlannedAt=state.clock;
-      logEvent(p,'Выездная проверка','После третьего возврата запланирован личный визит ЖКХ для полной проверки.','Система');
+      logEvent(p,'Выездная проверка','После третьего возврата требуется назначить выездную проверку.','Система');
     }
     setComment('');setChecked(false);save();
   }
@@ -113,7 +132,6 @@ export function WorkReport({p}){
   if(inspector&&!visible.length&&!p.visitPlannedAt)return null;
   return <Panel title="Выполнение работ">{!inspector&&p.status==='pending'&&<button className="btn" onClick={accept}>Принять в работу</button>}
   {p.visitPlannedAt&&<Inspection p={p}/>}
-  {p.visitPlannedAt&&review&&!p.inspections?.length&&<p className="notice" role="status">После трёх возвратов запланирован личный визит ЖКХ для полной проверки.</p>}
   {!inspector&&review&&!p.awaitingReview&&reports.at(-1)?.revision&&<div className="notice"><div><b>Отчёт возвращён на доработку</b><p>{reports.at(-1).revision.comment}</p></div></div>}
   {!inspector&&!p.visitPlannedAt&&!p.awaitingReview&&(review||p.status==='work')&&<form onSubmit={submit}><p>{review?'Для закрытия задачи ЖКХ проверит письменный отчёт и приложенное фото или видео.':'Отчёт и вложения сохранятся в базе УК.'}</p><div className="actions">{templates.filter((_,i)=>review||i!==2).map(([name,text])=><button type="button" className="secondary" key={name} onClick={()=>setBody(text)}>{name}</button>)}</div><label>Выполненные работы<textarea required value={body} onChange={e=>setBody(e.target.value)}/></label><label>Фото и видео<input type="file" multiple required={review} accept="image/*,video/*" onChange={e=>setFiles([...e.target.files])}/></label><button className="btn" disabled={busy||!body.trim()||(review&&!files.length)}>{review?'Передать отчёт в ЖКХ':'Сохранить отчёт УК'}</button></form>}
   {!p.visitPlannedAt&&p.awaitingReview&&<p role="status">Отчёт ожидает проверки ЖКХ.</p>}{error&&<p role="alert">{error}</p>}{visible.map((r,i)=><article key={i}><strong>{formatDate(r.time,true)} · {r.forwarded?'Передан в ЖКХ':'Сохранён в УК'}</strong><p>{r.body}</p>{r.revision&&<p><b>Замечание ЖКХ · {formatDate(r.revision.time,true)}</b><br/>{r.revision.comment}</p>}<div className="media-grid">{r.files.map(f=><Attachment key={f.key} file={f}/>)}</div></article>)}{inspector&&review&&!p.visitPlannedAt&&p.awaitingReview&&<div><label><input style={{width:"auto",justifySelf:"start"}} type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>Я проверил текст отчёта и вложения</label><button className="btn" disabled={!checked} onClick={approve}>Подтвердить решение и закрыть задачу</button>

@@ -57,7 +57,7 @@ export function byDeadline(a,b) {
   return (Date.parse(a.deadline)||Infinity)-(Date.parse(b.deadline)||Infinity) || a.id.localeCompare(b.id);
 }
 export function visibleEvents() {
-  if (!isInspector()) return state.events.filter(e => e.id && e.type !== 'Письмо' && (e.actor !== 'Инспектор' || ['Доработка','Подтверждение','Результат выезда'].includes(e.type)));
+  if (!isInspector()) return state.events.filter(e => e.id && e.type !== 'Письмо' && (e.actor !== 'Инспектор' || ['Доработка','Подтверждение','Результат выезда','Назначение выезда'].includes(e.type)));
   const ids = new Set(visibleProblems().map(p => p.id));
   return state.events.filter(e => (!e.id || ids.has(e.id)) && (e.type !== 'Отчёт о работах' || e.forwarded));
 }
@@ -92,6 +92,10 @@ function address(p) { return 'ул. ' + p.street + ', ' + p.house; }
 function formatDate(value, time=false) {
   if(!value) return '—';
   return new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Kaliningrad',day:'2-digit',month:'short',...(time?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(value)).replaceAll('.','');
+}
+export function appointmentNotice(p) {
+  const when=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Kaliningrad',dateStyle:'long',timeStyle:'short'}).format(new Date(p.visitAt));
+  return 'Выезд ЖКХ: '+when+' (Калининград), '+address(p)+'.';
 }
 function logEvent(p,type,description,actor=organization) {
   state.events.unshift({time:state.clock,actor,type,description,id:p?.id || ''});
