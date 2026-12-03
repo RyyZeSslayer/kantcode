@@ -1,0 +1,80 @@
+.app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2.5rem;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+}
+
+.card {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.card h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+.status {
+  line-height: 1.6;
+}
+
+.status.loading {
+  color: var(--text-muted);
+}
+
+.status p {
+  margin: 0.5rem 0;
+}
+
+.badge {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.status.error {
+  color: var(--error);
+}
+
+.status.error code,
+.detail code {
+  background: var(--code-bg);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.detail {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+button {
+  margin-top: 0.75rem;
+  padding: 0.45rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--accent-hover);
+}
