@@ -1,6 +1,6 @@
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
-import {state,activeProblem,isInspector,visibleProblems,statuses,organization,address,save,formatDate,logEvent,receiveRecords,exampleImport} from './model.js';
+import {state,activeProblem,isInspector,visibleProblems,statuses,organization,address,save,formatDate,logEvent,importRecords,exampleImport} from './model.js';
 import {Heading,Panel,Table} from './ui.jsx';
 
 export function Letters({p}){
@@ -23,23 +23,6 @@ export function Letters({p}){
     <Panel title="Запрос о проверке" sub="Черновик по выбранному дому"><form onSubmit={submit}><p><b>{p.title} · {address(p)}</b></p><label>Текст письма<textarea required rows={8} value={body} onChange={e=>{setBody(e.target.value);setFeedback('');}}/></label><div className="actions"><button className="secondary" value="draft">Сохранить черновик</button><button className="btn" value="send">Отправить · демо</button></div><p role="status">{feedback}</p></form></Panel></div>
     <Panel title="Исходящие письма"><Table cols={['Дата','Карточка','Получатель']} rows={state.letters.filter(l=>l.role==='inspector' && visibleProblems().some(c=>c.id===l.id)).map(l=>[formatDate(l.time,true),l.id,l.recipient])}/></Panel></>;
 }
-const rules=[
-  ['accept','Реакция УК','С доставки карточки','Передать в надзор при просрочке'],
-  ['work','Выполнение работ','С принятия в работу','Передать в надзор при просрочке'],
-  ['repeat','Ранний повтор','С отметки о выполнении','Передать в надзор при повторе']
-];
-export function Rules(){
-  const [feedback,setFeedback]=useState('');
-  function submit(e){
-    e.preventDefault();if(!isInspector())return;const form=new FormData(e.currentTarget);
-    for(const [key] of rules)state.rules[key]=Number(form.get(key));
-    logEvent(null,'Правила','Обновлены сроки обработки','Инспектор');save();setFeedback('Сроки сохранены.');
-  }
-  return <><Heading title="Правила обработки" sub="Сроки и действия для демонстрационного процесса."/>
-    {isInspector()&&<Panel title="Настройка сроков" sub="Новые сроки применяются при следующем переходе карточки."><form onSubmit={submit}><div className="rule-fields">{rules.map(([key,label])=><label key={key}>{label}, дней<input type="number" defaultValue={state.rules[key]} name={key} min="1" max="90" required/></label>)}</div><button className="btn">Сохранить сроки</button> <span role="status">{feedback}</span></form></Panel>}
-    <Panel title="Сроки УК и повторные обращения"><Table cols={['Правило','Срок, дней','Отсчёт','Действие']} rows={rules.map(([key,name,start,action])=>[name,state.rules[key],start,action])}/></Panel>
-    <Panel title="Группировка и подтверждение"><p>Повторные сообщения о проблеме по тому же адресу сохраняют текущий срок обработки.</p><p>После отчёта УК ожидаем подтверждение из исходного канала до конца срока работ. Если подтверждение поступило, карточка закрывается. При отсутствии подтверждения к сроку карточка передаётся в надзор. Повтор в контрольный период передаётся в надзор даже по закрытой карточке.</p><p>Для задачи в надзоре УК прикладывает к письменному отчёту фото или видео. ЖКХ проверяет отчёт, закрывает задачу или возвращает её с замечанием. После третьего возврата приём отчётов УК завершается. Инспектор назначает дату и время. В кабинете УК появляется уведомление со временем и адресом. Инспектор проводит выездную проверку и описывает её результат. При подтверждении устранения ЖКХ закрывает задачу, иначе она остаётся в надзоре.</p></Panel></>;
-}
 export function Access(){
   return <><Heading title="Доступ к данным" sub="Состав данных в демонстрационных кабинетах."/><Panel title="Роли и права доступа"><Table cols={['Роль','Объекты','Данные заявителя','Действия']} rows={[
     ['Управляющая компания','Свои дома','Скрыты','Принять задачу и сообщить о работах'],
@@ -52,10 +35,10 @@ export function Imports(){
     e.preventDefault();const file=e.currentTarget.elements.upload.files[0];
     try{
       if(file.size>5*1024*1024)throw Error('Максимальный размер файла — 5 МБ.');
-      setFeedback(receiveRecords(JSON.parse(await file.text()),file.name));
+      setFeedback(importRecords(JSON.parse(await file.text()),file.name));
     }catch(error){setFeedback(error instanceof SyntaxError?'Проверьте формат JSON.':error.message);}
   }
-  return <><Heading title="Импорт обращений" sub="Обезличенные обращения поступят во входящие МРК."/><Panel title="Загрузка выгрузки" sub="Используйте формат примера. Повторные идентификаторы источника пропускаются. Для подтверждения устранения добавьте к записи поле outcome со значением confirmed.">
+  return <><Heading title="Импорт обращений" sub="Новые жалобы поступают напрямую в очередь УК."/><Panel title="Загрузка выгрузки" sub="Используйте формат примера. Повторные идентификаторы источника пропускаются. Для подтверждения устранения добавьте к записи поле outcome со значением confirmed.">
     <form onSubmit={submit}><label>Обезличенные обращения · JSON<input type="file" name="upload" accept=".json,application/json" required/></label><div className="actions"><button className="btn">Загрузить файл</button><a className="secondary" download="appeals-demo.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(exampleImport,null,2))}>Скачать пример JSON</a></div></form><p role="status">{feedback}</p></Panel>
     <Panel title="История загрузок"><Table cols={['Выгрузка','Дата','Принято','Дубли','Без подходящего отчёта']} rows={state.imports.map(i=>[i.name,formatDate(i.time,true),i.added,i.skipped,i.unmatched||0])}/></Panel></>;
 }

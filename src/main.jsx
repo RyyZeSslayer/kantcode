@@ -3,16 +3,15 @@ import {createRoot} from 'react-dom/client';
 import {appointmentNotice,sessionKey,activeProblem,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
 import {Archive,Deadlines,Problems,Detail} from './Problems.jsx';
 import {Overview,Company,Houses,Supervision,Journal} from './Workspace.jsx';
-import {Letters,Imports,Rules,Access} from './Operations.jsx';
-import {Coordinator,Assignments} from './Coordinator.jsx';
+import {Letters,Imports,Access} from './Operations.jsx';
 import {role} from './model.js';
 import '../styles.css';
-const accounts={mrk:'Координатор МРК',oms:'Кабинет ОМС',demo:'Кабинет УК',inspector:'Жилищный надзор'};
+const accounts={demo:'Кабинет УК',inspector:'Жилищный надзор'};
 
 const pages=[
   ['overview','▪','Обзор',Overview],['problems','≡','Проблемы',Problems],['deadlines','◷','Ближайшие сроки',Deadlines],['houses','⌂','Дома',Houses],
   ['supervision','▤','Надзор',Supervision],['company','▣','Кабинет УК',Company],['import','↑','Импорт',Imports],
-  ['letters','✉','Письма',Letters],['rules','◷','Правила',Rules],['journal','≡','История действий',Journal],['archive','▤','Архив решённых задач',Archive],['access','◇','Доступ к данным',Access]
+  ['letters','✉','Письма',Letters],['journal','≡','История действий',Journal],['archive','▤','Архив решённых задач',Archive],['access','◇','Доступ к данным',Access]
 ];
 const restricted=new Set(['supervision','import','access','letters']);
 
@@ -31,7 +30,7 @@ function Login({onLogin}){
     <label>Пароль<input type="password" name="password" required autoComplete="current-password" placeholder="Введите пароль"/></label>
     {error&&<p role="alert" className="login-error">{error}</p>}<button className="btn">Войти</button></form>
     <button className="secondary" onClick={()=>{setError('');setInfo('Вход через Госуслуги пока недоступен. Используйте демоаккаунт ниже.');}}>Войти через Госуслуги</button>
-    {info&&<p role="status">{info}</p>}<div className="credentials">Демоаккаунты <span>Координатор МРК · <b>mrk</b></span><span>ОМС · <b>oms</b></span><span>УК · <b>demo</b></span><span>Жилищный надзор · <b>inspector</b></span><span>Общий пароль · <b>pulse39</b></span></div>
+    {info&&<p role="status">{info}</p>}<div className="credentials">Демоаккаунты <span>УК · <b>demo</b></span><span>Жилищный надзор · <b>inspector</b></span><span>Общий пароль · <b>pulse39</b></span></div>
   </section></main>;
 }
 function subscribeRoute(fn){window.addEventListener('hashchange',fn);return ()=>window.removeEventListener('hashchange',fn);}
@@ -39,19 +38,17 @@ function Workspace({logout}){
   useSyncExternalStore(subscribe,snapshot);
   const hash=useSyncExternalStore(subscribeRoute,()=>location.hash);
   const [path,query]=hash.slice(1).split('?');
-  const [route,id]=path.split('/');
+  const [requestedRoute,id]=path.split('/');
+  const route=requestedRoute==='rules'?'':requestedRoute;
   const initialStatus=new URLSearchParams(query).get('status') || '';
   const [menu,setMenu]=useState(false);
   const inspector=isInspector();
-  const coordinator=role()==='mrk',municipal=role()==='oms';
-  const accessible=coordinator||municipal
-    ? [[ 'overview','▪',coordinator?'Сводка МРК':'Поручения',coordinator?Coordinator:Assignments],...pages.filter(([k])=>(coordinator?['problems','houses','import','journal','rules']:['problems','houses','journal']).includes(k))]
-    : pages.filter(([key])=>inspector ? !['company','import'].includes(key) : !restricted.has(key));
-  const home=coordinator||municipal?'overview':inspector?'supervision':'company';
+  const accessible=pages.filter(([key])=>inspector ? key!=='company' : !restricted.has(key));
+  const home=inspector?'supervision':'company';
   const page=route==='problem'?['problem','','Карточка проблемы',Detail]:accessible.find(([k])=>k===route);
   const [key,,title,Screen]=page || accessible.find(([k])=>k===home);
   const cases=visibleProblems();
-  const visits=coordinator||municipal?[]:cases.filter(c=>c.visitPlannedAt && c.status==='review' && (inspector||c.visitAt));
+  const visits=cases.filter(c=>c.visitPlannedAt && c.status==='review' && (inspector||c.visitAt));
   const p=id ? cases.find(c=>c.id===id) : (key==='company' && cases.find(c=>c.status==='pending')) || (key==='letters'?(cases.find(activeProblem)||cases[0]):key==='houses'?cases.find(activeProblem):cases[0]);
   const unavailable=(!page && !!route) || (['problem','company','houses','letters'].includes(key) && (!p || (key==='problem' && !id)));
   useEffect(()=>{

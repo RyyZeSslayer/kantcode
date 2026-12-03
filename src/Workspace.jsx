@@ -1,7 +1,7 @@
 import {Detail} from './Problems.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
-import {state,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,formatDate,normalize,logEvent,save,afterDays} from './model.js';
+import {state,complaintSpikes,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,formatDate,normalize,logEvent,save,afterDays} from './model.js';
 import {Heading,Panel,Link,Metrics,Table,Badge,Timeline} from './ui.jsx';
 
 export function Overview() {
@@ -14,6 +14,7 @@ export function Overview() {
     ['Решено',visibleProblems().filter(p=>!activeProblem(p)&&!p.archivedAt).length,'До переноса в архив','problems?status=closed'],
     ['В надзоре',queue.length,'Передано в ЖКХ','problems?status=review']]}/>
   <Panel title="Ближайшие сроки"><Table cols={['Задача','Срок','Статус']} rows={deadlines.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,formatDate(p.deadline,true),<Badge p={p}/>])}/><Link to="deadlines">Смотреть больше</Link></Panel>
+  <Panel title="Дома с резким ростом жалоб" sub="От трёх жалоб за последние семь дней при росте вдвое относительно среднего за неделю в предыдущие 28 дней."><Table cols={['Адрес','За 7 дней','Среднее за неделю ранее']} rows={complaintSpikes(visibleProblems()).map(h=>[h.label,h.recent,(h.previous/4).toLocaleString('ru-RU')])} empty="Домов с таким ростом жалоб нет."/></Panel>
   <Panel title="Обращения по домам"><Table cols={['Адрес','Проблемы','Обращения','В надзоре']} rows={[...new Set(cases.map(address))].map(a=>{const group=cases.filter(p=>address(p)===a);return [<Link to="houses" id={group[0].id}>{a}</Link>,group.length,group.reduce((n,p)=>n+p.messages.length,0),group.filter(p=>p.status==='review').length]})}/></Panel>
 </>;
 }
