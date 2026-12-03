@@ -21,7 +21,7 @@ export function Archive(){
     <Panel title="Период решения"><div className="filters"><FilterPicker label="Год" value={year} onChange={setYear} options={ [['','Все годы'],...years.map(y=>[y,y])] }/><FilterPicker label="Сезон" value={season} onChange={setSeason} options={ [['','Все сезоны'],...seasons.map(s=>[s,s])] }/></div></Panel>
     <Panel title="Архивные задачи"><Table cols={['Проблема','Адрес','Решено','В архиве с']} rows={matches.map(({p,resolved})=>[<Link to="problem" id={p.id}>{p.id} · {p.title}</Link>,address(p),formatDate(resolved),formatDate(p.archivedAt)])} empty="За выбранный период задач нет."/></Panel></>;
 }
-export function Problems({deadlines=false,initialStatus=''}) {
+export function Problems({deadlines=false,initialStatus='',embedded=false}) {
   const [sort,setSort]=useState(deadlines?'deadline':'new');
   const [from,setFrom]=useState(''),[to,setTo]=useState('');
   const window=recentWindow();
@@ -37,8 +37,8 @@ export function Problems({deadlines=false,initialStatus=''}) {
     const messages=p.messages.filter(m=>(!start||m.date>=start)&&(!end||m.date<=end));
     return messages.length?[{...p,messages}]:[];
   }).sort((a,b)=>sort==='deadline'?byDeadline(a,b):(sort==='new'?-1:1)*a.messages[0].date.localeCompare(b.messages[0].date)||a.id.localeCompare(b.id));
-  return <><Heading title={deadlines?'Ближайшие сроки':'Проблемы'} sub={deadlines?'Обращения за последние 30 дней · '+formatDate(window.start)+' — '+formatDate(window.end):'Сгруппированные обращения жителей по домам.'}/>
-    <Panel title="Фильтры"><div className="filters"><input type="search" aria-label="Адрес или тема" placeholder="Поиск по адресу или теме" value={query} onChange={e=>setQuery(e.target.value)}/>
+  return <>{!embedded&&<Heading title={deadlines?'Ближайшие сроки':'Проблемы'} sub={deadlines?'Обращения за последние 30 дней · '+formatDate(window.start)+' — '+formatDate(window.end):'Сгруппированные обращения жителей по домам.'}/>}
+    <Panel title="Фильтры"><div className="filters"><input type="search" aria-label="Поиск по адресу" placeholder="Поиск по адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
     <FilterPicker label="Статус" value={status} onChange={setStatus} options={ [['','Все активные'],...Object.entries(statuses).filter(([k])=>k!=='reported')] }/>
     <FilterPicker label="Категория" value={category} onChange={setCategory} options={ [['','Все категории'],...categories.map(c=>[c,c])] }/>
     <FilterPicker label="Сортировка" value={sort} onChange={setSort} options={[...(deadlines?[['deadline','По ближайшему сроку']]:[]),['new','Сначала новые'],['old','Сначала старые']]}/>

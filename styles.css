@@ -181,3 +181,9 @@ hr { border:0;border-top:1px solid var(--line);margin:22px 0 }
 .house-search {display:grid;gap:8px;align-content:start}
 .house-search .house-list {max-height:240px}
 @media(max-width:600px){.bell-list{position:fixed;top:60px;right:10px}}
+.dashboard-controls {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.dashboard-controls button {background:#fff;border:1px solid var(--line);border-radius:8px;color:#234655;padding:8px 12px;margin:0 4px 4px 0}
+.dashboard-controls [aria-pressed=true] {background:#155c59;color:white}
+.dashboard .metrics a {min-height:145px;align-content:space-between}
+.dashboard .metrics b {font-size:44px}
+.dashboard .grid-table {margin-top:12px}

@@ -1,8 +1,8 @@
 import React,{useEffect,useState,useSyncExternalStore} from 'react';
 import {createRoot} from 'react-dom/client';
 import {appointmentNotice,sessionKey,activeProblem,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
-import {Archive,Deadlines,Problems,Detail} from './Problems.jsx';
-import {Overview,Houses,Supervision,Journal} from './Workspace.jsx';
+import {Archive,Deadlines,Detail} from './Problems.jsx';
+import {Overview,Statistics,Houses,Supervision,Journal} from './Workspace.jsx';
 import {Letters,Imports,Access} from './Operations.jsx';
 import {role} from './model.js';
 import {Notifications} from './Notifications.jsx';
@@ -10,7 +10,7 @@ import '../styles.css';
 const accounts={demo:'Кабинет УК',inspector:'Жилищный надзор'};
 
 const pages=[
-  ['overview','▪','Обзор',Overview],['problems','≡','Проблемы',Problems],['deadlines','◷','Ближайшие сроки',Deadlines],['houses','⌂','Дома',Houses],
+  ['home','▪','Главная',Overview],['statistics','▥','Статистика',Statistics],['deadlines','◷','Ближайшие сроки',Deadlines],['houses','⌂','Дома',Houses],
   ['supervision','▤','Надзор',Supervision],['import','↑','Импорт',Imports],
   ['letters','✉','Письма',Letters],['journal','≡','История действий',Journal],['archive','▤','Архив решённых задач',Archive],['access','◇','Доступ к данным',Access]
 ];
@@ -40,12 +40,13 @@ function Workspace({logout}){
   const hash=useSyncExternalStore(subscribeRoute,()=>location.hash);
   const [path,query]=hash.slice(1).split('?');
   const [requestedRoute,id]=path.split('/');
-  const route=requestedRoute==='company'?(id?'problem':'problems'):requestedRoute==='rules'?'':requestedRoute;
+  const aliases={overview:'home',problems:'home',company:id?'problem':'home',rules:''};
+  const route=Object.hasOwn(aliases,requestedRoute)?aliases[requestedRoute]:requestedRoute;
   const initialStatus=new URLSearchParams(query).get('status') || '';
   const [menu,setMenu]=useState(false);
   const inspector=isInspector();
   const accessible=pages.filter(([key])=>inspector || !restricted.has(key));
-  const home=inspector?'supervision':'overview';
+  const home=inspector?'supervision':'home';
   const page=route==='problem'?['problem','','Карточка проблемы',Detail]:accessible.find(([k])=>k===route);
   const [key,,title,Screen]=page || accessible.find(([k])=>k===home);
   const cases=visibleProblems();
@@ -64,7 +65,7 @@ function Workspace({logout}){
   },[]);
   return <>{menu&&<button className="menu-shade" aria-label="Закрыть меню" onClick={()=>setMenu(false)}/>}
   <aside className={'sidebar'+(menu?' open':'')} id="sidebar"><Brand/><div className="workspace">Рабочее пространство</div>
-  <nav aria-label="Рабочие разделы">{accessible.map(([k,glyph,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'problems':key)?'page':undefined}><i aria-hidden="true">{glyph}</i>{label}</a>)}</nav>
+  <nav aria-label="Рабочие разделы">{accessible.map(([k,glyph,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'home':key)?'page':undefined}><i aria-hidden="true">{glyph}</i>{label}</a>)}</nav>
   <footer>Калининградская область</footer></aside>
   <div className="shell" data-role={role()}><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}>☰</button><div className="breadcrumb">Рабочая панель <span>/</span> {title}</div><span className="demo">Данные для демо</span>
   <Notifications cases={cases}/><span className="role">{accounts[role()]}</span><button className="logout" onClick={logout}>Выйти</button></header>

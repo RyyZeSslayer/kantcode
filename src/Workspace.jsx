@@ -1,18 +1,28 @@
+import {Problems} from './Problems.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
 import {deadlineLevel,deadlineLabels,state,complaintSpikes,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,formatDate,normalize,logEvent,save,afterDays} from './model.js';
 import {Heading,Panel,Link,Metrics,Table,Badge,Timeline} from './ui.jsx';
 
-export function Overview() {
+export function Overview({initialStatus}) {
+  const [slide,setSlide]=useState(0);
+  const panels=['Статусы','Ближайшие сроки'];
   const cases=visibleProblems().filter(activeProblem), queue=cases.filter(p=>p.status==='review'), working=cases.filter(p=>p.status==='work');
   const deadlines=cases.filter(p=>p.deadline && recentProblem(p)).sort(byDeadline).slice(0,10);
-  return <><Heading title="Обзор обращений" sub={cases.length+' проблем · '+cases.reduce((n,p)=>n+p.messages.length,0)+' обращений · домов: '+new Set(cases.map(address)).size}/>
-  <Metrics items={[
-    ['В ожидании',cases.filter(p=>p.status==='pending').length,'УК ещё не приняла задачу','problems?status=pending'],
-    ['В работе',working.length,'Задачи, принятые УК','problems?status=work'],
-    ['Решено',visibleProblems().filter(p=>!activeProblem(p)&&!p.archivedAt).length,'До переноса в архив','problems?status=closed'],
-    ['В надзоре',queue.length,'Передано в ЖКХ','problems?status=review']]}/>
+  return <><Heading title="Главная" sub={cases.length+' проблем · '+cases.reduce((n,p)=>n+p.messages.length,0)+' обращений · домов: '+new Set(cases.map(address)).size}/>
+  <section className="dashboard"><div className="dashboard-controls"><div role="group" aria-label="Страницы дашборда">{panels.map((label,i)=><button type="button" aria-pressed={slide===i} key={label} onClick={()=>setSlide(i)}>{label}</button>)}</div><div><button type="button" aria-label="Предыдущая страница дашборда" onClick={()=>setSlide(1-slide)}>‹</button><button type="button" aria-label="Следующая страница дашборда" onClick={()=>setSlide(1-slide)}>›</button></div></div>
+  {slide===0?<Metrics items={[
+    ['В ожидании',cases.filter(p=>p.status==='pending').length,'УК ещё не приняла задачу','home?status=pending'],
+    ['В работе',working.length,'Задачи, принятые УК','home?status=work'],
+    ['Решено',visibleProblems().filter(p=>!activeProblem(p)&&!p.archivedAt).length,'До переноса в архив','home?status=closed'],
+    ['В надзоре',queue.length,'Передано в ЖКХ','home?status=review']]}/>:
   <Panel title="Ближайшие сроки"><Table rowClasses={deadlines.map(p=>deadlineLevel(p))} cols={['Задача','Срок','Статус']} rows={deadlines.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,<>{formatDate(p.deadline,true)}<small className="time-note">{deadlineLabels[deadlineLevel(p)]}</small></>,<Badge p={p}/>])}/><Link to="deadlines">Смотреть больше</Link></Panel>
+  }</section>
+  <Problems initialStatus={initialStatus} embedded/></>;
+}
+export function Statistics(){
+  const cases=visibleProblems().filter(activeProblem);
+  return <><Heading title="Статистика"/>
   <Panel title="Дома с резким ростом жалоб" sub="От трёх жалоб за последние семь дней при росте вдвое относительно среднего за неделю в предыдущие 28 дней."><Table cols={['Адрес','За 7 дней','Среднее за неделю ранее']} rows={complaintSpikes(visibleProblems()).map(h=>[h.label,h.recent,(h.previous/4).toLocaleString('ru-RU')])} empty="Домов с таким ростом жалоб нет."/></Panel>
   <Panel title="Обращения по домам"><Table cols={['Адрес','Проблемы','Обращения','В надзоре']} rows={[...new Set(cases.map(address))].map(a=>{const group=cases.filter(p=>address(p)===a);return [<Link to="houses" id={group[0].id}>{a}</Link>,group.length,group.reduce((n,p)=>n+p.messages.length,0),group.filter(p=>p.status==='review').length]})}/></Panel>
 </>;
