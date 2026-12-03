@@ -1,3 +1,4 @@
+import {RegisterAppeal} from './ServicePlan.jsx';
 import {Problems} from './Problems.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
@@ -18,6 +19,7 @@ export function Overview({initialStatus}) {
     ['В надзоре',queue.length,'Передано в ЖКХ','home?status=review']]}/>:
   <Panel title="Ближайшие сроки"><Table rowClasses={deadlines.map(p=>deadlineLevel(p))} cols={['Задача','Срок','Статус']} rows={deadlines.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,<>{formatDate(p.deadline,true)}<small className="time-note">{deadlineLabels[deadlineLevel(p)]}</small></>,<Badge p={p}/>])}/><Link to="deadlines">Смотреть больше</Link></Panel>
   }</section>
+  {!isInspector()&&<RegisterAppeal/>}
   <Problems initialStatus={initialStatus} embedded/></>;
 }
 export function Statistics(){

@@ -38,7 +38,7 @@ export function Imports(){
       setFeedback(importRecords(JSON.parse(await file.text()),file.name));
     }catch(error){setFeedback(error instanceof SyntaxError?'Проверьте формат JSON.':error.message);}
   }
-  return <><Heading title="Импорт обращений" sub="Новые жалобы поступают напрямую в очередь УК."/><Panel title="Загрузка выгрузки" sub="Используйте формат примера. Повторные идентификаторы источника пропускаются. Для подтверждения устранения добавьте к записи поле outcome со значением confirmed.">
+  return <><Heading title="Импорт обращений" sub="Новые жалобы поступают напрямую в очередь УК."/><Panel title="Загрузка выгрузки" sub="Дата сообщения и время регистрации учитываются отдельно. Если registeredAt отсутствует, регистрацией считается время загрузки. Повторные идентификаторы источника пропускаются. Для подтверждения устранения добавьте к записи поле outcome со значением confirmed.">
     <form onSubmit={submit}><label>Обезличенные обращения · JSON<input type="file" name="upload" accept=".json,application/json" required/></label><div className="actions"><button className="btn">Загрузить файл</button><a className="secondary" download="appeals-demo.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(exampleImport,null,2))}>Скачать пример JSON</a></div></form><p role="status">{feedback}</p></Panel>
     <Panel title="История загрузок"><Table cols={['Выгрузка','Дата','Принято','Дубли','Без подходящего отчёта']} rows={state.imports.map(i=>[i.name,formatDate(i.time,true),i.added,i.skipped,i.unmatched||0])}/></Panel></>;
 }

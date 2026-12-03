@@ -6,21 +6,21 @@ test('Импорт, сроки УК, повтор после ремонта и �
   globalThis.localStorage={getItem:()=>null,setItem(){}};
   globalThis.sessionStorage={getItem:()=> 'demo'};
   const {state,updateDeadlines,importRecords,visibleEvents,archiveTime}=await import('../src/model.js');
-  const record={id:'a',source:'Канал Б',street:'Тестовая',house:'1',title:'Протечка',date:'2026-12-03',text:'Течёт потолок'};
+  const record={id:'a',profile:'inquiry',source:'Канал Б',street:'Тестовая',house:'1',title:'Протечка',date:'2026-12-03',text:'Течёт потолок'};
   importRecords([record,record,{...record,id:'b',outcome:'confirmed'}],'test');
   const p=state.problems[0];
   assert.equal(p.status,'pending');
   assert.equal(p.messages.length,1);
   assert.equal(state.imports[0].skipped,1);
   assert.equal(state.imports[0].unmatched,1);
-  state.startedAt-=3*86400000+10;
+  state.startedAt-=18*86400000+10;
   updateDeadlines();
-  assert.equal(p.reason,'Просрочен ответ УК');
+  assert.match(p.reason,/Ответить жителю/);
   const repair=state.problems.find(c=>c.id==='P-019');
   assert.equal(repair.reason,'Истёк срок выполнения работ');
   state.events.unshift({id:p.id,type:'Подтверждение',actor:'Инспектор'});
   assert.equal(visibleEvents()[0].type,'Подтверждение');
-  const row={...record,id:'c',house:'2',date:'2026-12-06'};
+  const row={...record,id:'c',house:'2',date:'2026-12-21'};
   importRecords([row],'next');
   const resolved=state.problems[0];
   resolved.status='reported';
@@ -61,4 +61,35 @@ test('Пять жалоб на лифт одного дома объединяю
   const cases=state.problems.filter(p=>p.house==='77');
   assert.equal(cases.length,1);
   assert.equal(cases[0].messages.length,5);
+});
+
+test('Сроки этапов в Калининграде и рабочий календарь',async()=>{
+  const {makeSteps,workingDue,monthLimit}=await import('../src/serviceTimes.js');
+  const start='2026-12-03T11:00:00+02:00';
+  const elapsed=(kind,i,options)=>Date.parse(makeSteps(kind,start,options)[i].due)-Date.parse(start);
+  assert.equal(elapsed('accident',0),30*60000);
+  assert.equal(elapsed('accident',3,{damage:'2026-12-03T10:00:00+02:00'}),71*3600000);
+  assert.equal(elapsed('sewer',0),7200000);
+  assert.equal(elapsed('roof',0),86400000);
+  assert.equal(elapsed('drain',0),5*86400000);
+  assert.equal(elapsed('quality',0),7200000);
+  assert.equal(makeSteps('chute','2026-12-03T23:10:00+02:00')[0].due,'2026-12-04T06:00:00.000Z');
+  assert.match(workingDue('2026-12-30T09:00:00Z',1),/^2027-01-11/);
+  assert.match(monthLimit('2027-01-31T12:00:00Z'),/^2027-02-28/);
+});
+
+test('Срочное уточнение дополняет общую карточку лифта и уходит в надзор один раз',async()=>{
+  const {state,importRecords,updateDeadlines}=await import('../src/model.js');
+  const row={title:'Лифт',street:'Проверочная',house:'8',source:'Приёмная',id:'urgent-test',text:'Не работает',date:'2026-12-21'};
+  importRecords([row],'test');
+  const p=state.problems[0],registered=p.registeredAt;
+  importRecords([{...row,id:'urgent-followup',text:'Пассажиры застряли в лифте'}],'test');
+  assert.equal(p.registeredAt,registered);
+  assert.equal(p.messages.length,2);
+  assert.equal(p.steps[0].label,'Освободить пассажиров');
+  state.startedAt-=31*60000;
+  updateDeadlines();updateDeadlines();
+  assert.equal(p.status,'review');
+  assert.match(p.reason,/Освободить пассажиров/);
+  assert.equal(state.events.filter(e=>e.id===p.id&&e.type==='Эскалация').length,1);
 });

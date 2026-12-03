@@ -1,3 +1,4 @@
+import {nextStep} from './serviceTimes.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {address,byDeadline,deadlineLevel,deadlineLabels} from './model.js';
 
@@ -35,6 +36,6 @@ export function Notifications({cases}){
   }}>
     <button ref={trigger} className="bell-button" type="button" aria-expanded={open} aria-controls="notifications" aria-label={'Уведомления: '+items.length} onClick={()=>setOpen(value=>!value)}><span aria-hidden="true">🔔</span> {items.length}</button>
     {open&&<div id="notifications" className="bell-list"><strong>Уведомления</strong>{items.map(({p,level})=><a key={p.id} href={'#problem/'+p.id+'?action=work'} onClick={select}>
-      <b>{p.status==='pending'&&level!=='pending'?'Новая проблема · ':''}{deadlineLabels[level]}</b><span>{p.title} · {address(p)}</span></a>)}{!items.length&&<p>Новых проблем и предупреждений о сроках нет.</p>}</div>}
+      <b>{p.status==='pending'&&level!=='pending'?'Новая проблема · ':''}{deadlineLabels[level]}</b><span>{p.title} · {address(p)}</span>{p.steps&&<small>{p.missedDeadline?p.reason:nextStep(p)?.label}</small>}</a>)}{!items.length&&<p>Новых проблем и предупреждений о сроках нет.</p>}</div>}
   </div>;
 }

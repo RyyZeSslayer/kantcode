@@ -1,3 +1,4 @@
+import {profiles,classify,makeSteps,nextStep,workingDue,monthLimit} from './serviceTimes.js';
 import {addDemoCases} from './demoCases.js';
 const organization = 'УК «Северный квартал»';
 const storageKey = 'pulse.demo.v1';
@@ -116,7 +117,8 @@ function issueKey(record){
   const street=normalize(record.street).replace(/^(?:ул|улица) /u,'');
   const house=normalize(record.house).replace(/^(?:д|дом) /u,'');
   const title=normalize(record.title);
-  return JSON.stringify([street,house,liftBreakdownTitles.has(title)?'лифт':title]);
+  const lift=liftBreakdownTitles.has(title)||/застрял.*лифт|лифт.*застрял/.test(title);
+  return JSON.stringify([street,house,lift?'лифт':title]);
 }
 
 // Demo dates start at the moment shown in Figma and advance with elapsed wall time.
@@ -134,6 +136,30 @@ export function archiveTime(value) {
   local.setUTCDate(Math.min(day,last));
   return local.getTime()-offset;
 }
+export function configurePlan(p,kind,start,options={}){
+  if(!Object.hasOwn(profiles,kind)||!Number.isFinite(Date.parse(start)))throw Error('Проверьте вид заявки и время регистрации.');
+  if(Date.parse(start)>Date.parse(state.clock)+60000)throw Error('Регистрация не может быть в будущем.');
+  if(options.damage&&Date.parse(options.damage)>Date.parse(start))throw Error('Повреждение должно предшествовать регистрации.');
+  if(options.agreed&&Date.parse(options.agreed)<Date.parse(start))throw Error('Проверьте согласованное время.');
+  if(kind==='bill'&&options.agreed&&Date.parse(options.agreed)>Date.parse(monthLimit(start)))throw Error('Согласованный срок проверки — не более месяца.');
+  if(p.steps?.some(s=>s.done||s.flagged))throw Error('По этапам уже есть история.');
+  p.profile=kind;p.registeredAt=start;p.planOptions=options;
+  const rescue=p.steps?.find(s=>s.extraRescue);
+  p.steps=makeSteps(kind,start,options);
+  if(rescue){p.steps=p.steps.filter(s=>s.label!==rescue.label);p.steps.unshift(rescue);}
+  p.deadline=nextStep(p)?.due||null;
+}
+export function completeStep(p,step,result){
+  updateDeadlines();
+  if(role()!=='demo'||!state.problems.includes(p)||!activeProblem(p)||p.visitPlannedAt||!p.steps.includes(step)||step.done||!result.trim())return;
+  if(p.profile==='bill'&&step===p.steps[1]&&!p.steps[0].done)return;
+  step.done=state.clock;step.result=result.trim();
+  if(p.profile==='bill'&&p.steps[0]===step)p.steps[1].due=p.planOptions?.agreed?workingDue(state.clock,5):state.clock;
+  if(p.status==='pending'){p.status='work';logEvent(p,'Принято в работу','УК приступила к выполнению этапов');}
+  p.deadline=nextStep(p)?.due||null;
+  logEvent(p,'Этап выполнен',step.label+' — '+step.result);save();
+}
+
 function updateDeadlines() {
   const now=Date.now();
   if (!state.startedAt) {
@@ -151,6 +177,21 @@ function updateDeadlines() {
         logEvent(p,'Архивация','Решённая проблема перенесена в архив','Система');
         changed=true;
       }
+    }
+    if(p.steps){
+      if(activeProblem(p)){
+        for(const step of p.steps){
+          if(step.done||step.flagged||!step.due||Date.parse(step.due)>=Date.parse(state.clock))continue;
+          step.flagged=state.clock;
+          const reason='Истёк срок этапа «'+step.label+'»';
+          if(p.status!=='review')escalate(p,reason);
+          else logEvent(p,'Просрочка этапа',reason,'Система');
+          p.missedDeadline=step.due;
+          changed=true;
+        }
+        p.deadline=nextStep(p)?.due||null;
+      }
+      continue;
     }
     if (p.status === 'reported' && !p.deadline && p.reportedAt) {
       const accepted = state.events.find(e => e.id === p.id && e.type === 'Принято в работу');
@@ -175,15 +216,19 @@ function validateRecords(records) {
   const keys=['id','street','house','title','text','source','date'];
   if(!Array.isArray(records)||!records.length||records.length>5000) throw Error('Файл должен содержать от 1 до 5000 записей.');
   records.forEach((r,i)=>{
+    if(r?.profile&&!Object.hasOwn(profiles,r.profile))throw Error('Неизвестный вид заявки в строке '+(i+1));
+    for(const k of ['registeredAt','damage','agreed'])if(r?.[k]&&(!/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(r[k])||!Number.isFinite(Date.parse(r[k]))))throw Error('В строке '+(i+1)+' требуется время с часовым поясом.');
+    
     if(!r || keys.some(k=>typeof r[k]!=='string'||!r[k].trim()||r[k].length>3000) ||
        !/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||
        new Date(r.date).toISOString().slice(0,10)!==r.date) throw Error('Проверьте поля и дату в строке '+(i+1)+'.');
+    if(r.profile||r.registeredAt||r.damage||r.agreed)configurePlan({},r.profile||classify(r),r.registeredAt||state.clock,{damage:r.damage,agreed:r.agreed});
   });
   return keys;
 }
 function importRecords(records,filename) {
-  const keys=validateRecords(records);
   updateDeadlines();
+  const keys=validateRecords(records);
   const known=new Set(state.problems.flatMap(p=>p.messages.map(m=>m.key).filter(Boolean)));
   let added=0, duplicates=0, unmatched=0;
   let nextId=Math.max(0,...state.problems.map(p=>Number(p.id.slice(2))).filter(Number.isFinite))+1;
@@ -203,8 +248,14 @@ function importRecords(records,filename) {
     known.add(key);
     if(!p){
       p=makeProblem('P-'+String(nextId++).padStart(3,'0'),r.street,r.house,r.title,'pending',[],afterDays(state.rules.accept));
+      configurePlan(p,record.profile||classify(r),record.registeredAt||state.clock,{damage:record.damage,agreed:record.agreed});
       state.problems.unshift(p);
       logEvent(p,'Доставка карточки','Обезличенная карточка доставлена в УК','Система');
+    }
+    if(record.outcome!=='confirmed'&&(record.profile==='lift'||classify(r)==='lift')&&!p.steps?.some(s=>s.label==='Освободить пассажиров'&&!s.done)){
+      if(!p.steps){p.steps=makeSteps('agreed',state.clock,{agreed:p.deadline});p.registeredAt=state.clock;p.profile='agreed';}
+      p.steps.unshift({...makeSteps('lift',record.registeredAt||state.clock)[0],extraRescue:true});
+      p.deadline=nextStep(p)?.due||null;
     }
     p.messages.unshift({date:r.date,text:r.text,source:r.source,key,...(record.outcome==='confirmed'?{outcome:'confirmed'}:{})});
     p.messages.sort((a,b)=>b.date.localeCompare(a.date));
@@ -219,6 +270,7 @@ function importRecords(records,filename) {
     }
     added++;
   }
+  updateDeadlines();
   state.imports.unshift({name:filename,time:state.clock,added,skipped:duplicates,unmatched});
   save();
   return 'Принято: '+added+'. Дубли: '+duplicates+'. Без подходящего отчёта: '+unmatched+'.';

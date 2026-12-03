@@ -117,7 +117,7 @@ export function WorkReport({p}){
   }
   function accept(){
     updateDeadlines();if(isInspector()||p.status!=='pending')return;
-    p.status='work';p.deadline=afterDays(state.rules.work);logEvent(p,'Принято в работу','Проблема взята в работу');save();
+    p.status='work';if(!p.steps)p.deadline=afterDays(state.rules.work);logEvent(p,'Принято в работу','Проблема взята в работу');save();
   }
   async function submit(e){
     e.preventDefault();if(busy||inspector||p.visitPlannedAt||!body.trim())return;
@@ -128,6 +128,7 @@ export function WorkReport({p}){
       if(files.length)await mediaStore('readwrite',s=>{files.forEach((f,i)=>s.put(f,attached[i].key))});
       updateDeadlines();
       if(sessionStorage.getItem('pulse.demo.session')!=='demo'||p.visitPlannedAt||!state.problems.includes(p)||!['work','review'].includes(p.status))throw Error('Статус задачи изменился. Откройте карточку повторно.');
+      if(p.steps?.some(s=>!s.done))throw Error('Сначала зафиксируйте результат каждого этапа.');
       const forwarded=p.status==='review'||!!p.escalatedAt;
       if(forwarded && !attached.length)throw Error('Для ЖКХ приложите фото или видео.');
       if(p.awaitingReview)throw Error('Отчёт уже передан на проверку.');
