@@ -199,29 +199,29 @@ hr { border:0;border-top:1px solid var(--line);margin:22px 0 }
 
 :root {
   color-scheme:light;
-  --canvas:#edf2f7;
+  --canvas:#f5f7f7;
   --surface:#fff;
-  --ink:#172a3d;
-  --muted:#506479;
-  --line:#cfdbe7;
-  --soft:#eaf1f8;
-  --teal:#21589e;
-  --accent-fill:#215ca8;
-  --accent-hover:#174b8d;
+  --ink:#192d30;
+  --muted:#52686c;
+  --line:#d8e2e1;
+  --soft:#eff4f3;
+  --teal:#116961;
+  --accent-fill:#126e65;
+  --accent-hover:#095950;
   --on-accent:#fff;
-  --selected:#dcecff;
-  --on-selected:#174b8d;
+  --selected:#dff1ed;
+  --on-selected:#12584f;
   --notice-bg:#e6f0fc;
   --alert-bg:#fbeceb;
   --danger:#952f35;
-  --focus:#2566b5;
-  --rail-bg:#152b42;
-  --rail-hover:#213d59;
-  --rail-selected:#264460;
-  --rail-ink:#f2f6fc;
-  --rail-muted:#bbcee1;
-  --rail-accent:#64bdff;
-  --brand-bg:#72e8bf;
+  --focus:#157d70;
+  --rail-bg:#fbfcfc;
+  --rail-hover:#edf3f2;
+  --rail-selected:#dbefea;
+  --rail-ink:#233c3c;
+  --rail-muted:#536b68;
+  --rail-accent:#15776a;
+  --brand-bg:#97e6c6;
   --badge-pending-bg:#ffecd5;
   --badge-pending-ink:#7b390a;
   --badge-work-bg:#deedff;
@@ -233,28 +233,28 @@ hr { border:0;border-top:1px solid var(--line);margin:22px 0 }
 }
 :root[data-theme="dark"] {
   color-scheme:dark;
-  --canvas:#131e2b;
-  --surface:#1a2a3a;
-  --ink:#e6edf7;
-  --muted:#acbfd2;
-  --line:#3a5066;
-  --soft:#23364a;
-  --teal:#9dccff;
-  --accent-fill:#8bc9fc;
-  --accent-hover:#acd9ff;
-  --on-accent:#10253b;
-  --selected:#274765;
-  --on-selected:#d4eaff;
+  --canvas:#131919;
+  --surface:#1c2424;
+  --ink:#ecf3f1;
+  --muted:#afbfbc;
+  --line:#364442;
+  --soft:#263230;
+  --teal:#89ddbd;
+  --accent-fill:#87dbb9;
+  --accent-hover:#a0e9ce;
+  --on-accent:#103729;
+  --selected:#253e37;
+  --on-selected:#bfefda;
   --notice-bg:#203a54;
   --alert-bg:#432b36;
   --danger:#ffb6bc;
-  --focus:#8bc9fc;
-  --rail-bg:#111c2a;
-  --rail-hover:#1b3045;
-  --rail-selected:#233b53;
-  --rail-ink:#e6edf7;
-  --rail-muted:#abbed1;
-  --rail-accent:#81c7ff;
+  --focus:#82dbb5;
+  --rail-bg:#151d1c;
+  --rail-hover:#24302e;
+  --rail-selected:#284139;
+  --rail-ink:#e5efeb;
+  --rail-muted:#a8bdb4;
+  --rail-accent:#8cddba;
   --badge-pending-bg:#493a29;
   --badge-pending-ink:#ffda99;
   --badge-work-bg:#223e5b;
@@ -535,3 +535,87 @@ section.dashboard { background:transparent;border:0;padding:0 }
 .register-case-header h2,.register-case dl { margin:0 }
 .register-case dt { margin-top:14px;color:var(--muted);font-size:13px;font-weight:650 }
 .register-case dd { margin:4px 0 0 }
+
+
+/* Shared workspace surfaces and selectable summary cards. */
+.shell > header { background:var(--surface) }
+.sidebar { border-color:var(--line) }
+.sidebar nav a[aria-current="page"] { color:var(--rail-ink) }
+.sidebar .brand { letter-spacing:-.035em }
+.brand-mark .icon { width:27px;height:27px }
+.page-head h1 { letter-spacing:-.045em }
+.metrics { gap:12px;background:transparent;border:0;border-radius:0;overflow:visible }
+.metrics a,.dashboard .metrics a,.inspector-queues .queue-button {
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;
+  min-height:104px;gap:8px
+}
+.inspector-queues .queue-button { grid-template-columns:1fr auto;align-items:center }
+.inspector-queues .queue-button b { grid-column:1/-1 }
+.inspector-queues .queue-button > .icon { width:18px;height:18px;color:var(--muted) }
+.inspector-queues .queue-button[aria-pressed=true] { border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal) }
+.metrics b,.dashboard .metrics b { font-variant-numeric:tabular-nums }
+section.table-panel { background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(12px,2vw,24px) }
+.grid-table thead th { font-weight:650 }
+.grid-table tbody tr:hover { background:var(--soft) }
+.badge { border-radius:999px }
+.login-panel { border-radius:18px }
+@media(max-width:600px){
+  .metrics { gap:8px }
+  .inspector-queues .queue-button { grid-template-columns:auto 1fr auto;min-height:54px;padding:10px 12px }
+  .inspector-queues .queue-button > .icon { grid-column:1;grid-row:1 }
+  .inspector-queues .queue-button .badge { grid-column:2;grid-row:1 }
+  .inspector-queues .queue-button b { grid-column:3;grid-row:1;font-size:24px }
+}
+
+
+/* Shared workspace console */
+.shell {
+  --canvas:#f3f3f8;--surface:#fff;--line:#d6d7e4;--soft:#ececf5;
+  --selected:#e4e3fa;--teal:#504893;--focus:#695faf;--on-selected:#393572;
+  min-height:100vh;background:var(--canvas);color:var(--ink)
+}
+[data-theme=dark] .shell {
+  --canvas:#171b24;--surface:#232936;--ink:#f4f6fa;--muted:#b6c1d3;--line:#394151;
+  --soft:#2c3241;--selected:#33364f;--teal:#b8baff;--focus:#aaaaff;--on-selected:#dfdfff
+}
+.sidebar { --rail-bg:#222635;--rail-hover:#303549;--rail-selected:#383a53;--rail-ink:#f3f4fc;--rail-muted:#bac0d4;--rail-accent:#abafff }
+.sidebar .brand-mark { background:#abafff;color:#242636 }
+.inspector-console { display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,23%,300px);gap:20px;align-items:start }
+.queue-rail h2 { margin:0 0 12px }
+.shell .inspector-queues { grid-template-columns:1fr }
+.shell .queue-button[aria-pressed=true] { box-shadow:inset 3px 0 var(--focus);background:var(--selected) }
+.shell .table-panel { padding:clamp(12px,1.5vw,22px) }
+.shell .filters { gap:6px }
+.shell .filters>.category { min-width:0;width:auto }
+.shell .grid-table td { font-variant-numeric:tabular-nums }
+@media(min-width:901px){
+  .sidebar { position:static;width:auto;display:flex;flex-direction:row;align-items:center;padding:8px var(--gutter);gap:26px }
+  .sidebar :is(.workspace,footer) { display:none }
+  .sidebar .brand { border:0;padding:0;margin:0 }
+  .sidebar nav { display:flex;flex-wrap:nowrap;min-width:0;overflow-x:auto }
+  .sidebar nav a { flex:none;min-height:32px;height:auto;font-size:13px }
+  .shell { margin-left:0 }
+  .shell .grid-table td { height:41px;padding-block:6px }
+}
+@media(max-width:900px){
+  .inspector-console { display:flex;flex-direction:column }
+  .inspector-console > div { width:100% }
+  .queue-rail { order:-1 }
+  .shell .inspector-queues { grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr)) }
+}
+
+@media(min-width:601px){
+  .protocol-register .table-frame { overflow-x:auto }
+  .protocol-register .grid-table { width:100%;min-width:660px;table-layout:fixed }
+  .protocol-register .grid-table :is(th,td) { white-space:nowrap;overflow-wrap:normal }
+  .protocol-register th[data-label="Номер дела"] { width:10.5rem }
+  .protocol-register th[data-label="Дата протокола"] { width:9.5rem }
+  .protocol-register th[data-label="Статья КоАП РФ"] { width:10rem }
+  .protocol-register td[data-label="Адрес МКД"] { overflow:hidden;text-overflow:ellipsis }
+  .register-case-link { white-space:nowrap }
+}
+@media(min-width:901px){
+  .calendar-workspace { grid-template-columns:minmax(0,1fr) clamp(310px,29%,410px);align-items:start }
+  .calendar-workspace > section { grid-column:2;grid-row:1 }
+  .calendar-workspace > .stack { grid-column:1;grid-row:1 }
+}

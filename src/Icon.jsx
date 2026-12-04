@@ -1,6 +1,7 @@
 import React from 'react';
 
 const paths={
+  pulse:"M2 13h5l3-8 4 14 3-8 2 2h3",
   home:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
   statistics:'M4 4v16h16M8 16v-4m5 4V8m5 8v-6',
   houses:'M3 21h18M5 21V5h9v16m0-12h5v12M8 9h3m-3 4h3m-3 4h3',

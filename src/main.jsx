@@ -24,7 +24,7 @@ const restricted=new Set(['supervision','calendar','access','letters']);
 const registerPages=new Set(['home','calendar','archive','guide']);
 const sourceKey='pulse.inspector.source';
 
-function Brand(){return <div className="brand"><b className="brand-mark">Ж</b>ЖКХ Pulse</div>;}
+function Brand(){return <div className="brand"><b className="brand-mark"><Icon name="pulse"/></b>ЖКХ Pulse</div>;}
 const themeKey='pulse.theme';
 const themes=[
   ['light','Светлая тема','sun'],

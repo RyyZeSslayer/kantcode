@@ -60,7 +60,7 @@ export function VisitCalendar({demo=true}){
   const selectedVisits=selected?visits.filter(v=>v.day===selected):visits;
 
   return <><Heading title="Календарь выездов" sub="Время Калининграда"/>
-    <div className="columns side-first">
+    <div className="columns calendar-workspace">
       <section>
         <MonthGrid {...{today,month,setMonth,selected,visits}} onSelect={setSelected}/>
         <ul className="calendar-legend" aria-label="Приоритеты выездов">

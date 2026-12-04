@@ -1,3 +1,4 @@
+import {Icon} from './Icon.jsx';
 import {AddressSearch} from './AddressSearch.jsx';
 import React,{useState} from 'react';
 import {compareInspectorCases,inspectorQueues,inspectorQueueOf,stageOf} from './supervision.js';
@@ -31,19 +32,20 @@ export function InspectorHome({demo}){
   const [queue,setQueue]=useState(demo?'work':'archive');
   const cases=demo?visibleProblems():[];
   const selected=cases.filter(p=>inspectorQueueOf(p)===queue).sort((a,b)=>compareInspectorCases(a,b,state.clock));
-  return <><Heading title="Главная" sub={demo?'Жилищный надзор · демо':'Жилищный надзор · реестр протоколов'}/>
+  return <><Heading title="Главная" sub={demo?'Жилищный надзор · демо':'Калининградская область · кабинет инспектора'}/>
+    <div className="inspector-console"><div id="inspector-queue-list">
+      {!demo&&queue==='archive'?<RegisterList/>:<CaseQueue cases={selected} title={inspectorQueues[queue][0]}/>}
+    </div><div className="queue-rail"><h2>Очереди инспектора</h2>
     <div className="metrics inspector-queues" role="group" aria-label="Очереди дел">
       {Object.entries(inspectorQueues).map(([key,[label,tone]])=>{
         const count=!demo&&key==='archive'?registerCount:cases.filter(p=>inspectorQueueOf(p)===key).length;
         return <button key={key} type="button" className="queue-button" aria-pressed={key===queue}
           aria-controls="inspector-queue-list" onClick={()=>setQueue(key)}>
-          <span className={'badge '+tone}>{label}</span><b>{count.toLocaleString('ru-RU')}</b>
+          <span className={'badge '+tone}>{label}</span><Icon name={{schedule:"calendar",work:"supervision",archive:"archive"}[key]}/><b>{count.toLocaleString('ru-RU')}</b>
         </button>;
       })}
     </div>
-    <div id="inspector-queue-list">
-      {!demo&&queue==='archive'?<RegisterList/>:<CaseQueue cases={selected} title={inspectorQueues[queue][0]}/>}
-    </div>
+    </div></div>
   </>;
 }
 

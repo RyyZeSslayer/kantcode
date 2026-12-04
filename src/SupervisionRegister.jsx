@@ -48,7 +48,7 @@ export function RegisterList(){
     setQuery('');setDay('');setYear('');setSeason('');setPage(0);
   }
 
-  return <Panel className="table-panel" title="В архиве" sub="Реестр жилищного надзора. Период определяется по дате протокола.">
+  return <Panel className="table-panel protocol-register" title="В архиве" sub="Реестр жилищного надзора. Период определяется по дате протокола.">
     <div className="filters register-filters">
       <input type="search" aria-label="Поиск по адресу, номеру дела или статье"
         placeholder="Адрес, номер дела или статья" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/>
@@ -64,7 +64,7 @@ export function RegisterList(){
       <button type="button" className="register-case-link" onClick={()=>openCase(record)}>
         {record.cases[0]||record.appeals[0]||'Открыть карточку'}
       </button>,
-      record.address||'—',<ProtocolDate date={record.date}/>,record.article||'Требуется уточнение'
+      <span title={record.address||undefined}>{record.address||'—'}</span>,<ProtocolDate date={record.date}/>,record.article||'Требуется уточнение'
     ])} empty="По выбранным фильтрам протоколов нет."/>
     <div className="register-pager">
       <span role="status">Найдено: {matches.length.toLocaleString('ru-RU')} · Страница {page+1} из {pages}</span>
