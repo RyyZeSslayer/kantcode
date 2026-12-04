@@ -639,3 +639,28 @@ section.table-panel { background:var(--surface);border:1px solid var(--line);bor
 .login-panel .secondary { color:var(--teal) }
 .login-panel h1 { letter-spacing:-.04em }
 .login-panel .credentials { padding:16px;border:0;border-radius:10px;background:var(--soft) }
+
+/* The navigation and account controls each get their own available width. */
+.shell > header { height:auto;padding-block:8px;flex-wrap:wrap }
+.header-tools { max-width:100%;flex-wrap:wrap;justify-content:flex-end }
+@media(min-width:901px){
+  .sidebar nav { flex-wrap:wrap;overflow:visible }
+}
+@media(max-width:900px){
+  .sidebar,.sidebar.open {
+    position:relative;inset:auto;display:flex;flex-flow:row wrap;align-items:center;
+    width:100%;padding:8px 12px;gap:8px;box-shadow:none;border:0;overflow:visible
+  }
+  .sidebar .brand { margin:0;padding:0;border:0 }
+  .sidebar :is(.workspace,footer),.sidebar nav { display:none }
+  .sidebar #menu { margin-left:auto;width:auto;gap:8px;padding-inline:12px;
+    background:var(--rail-hover);color:var(--rail-ink);border:1px solid var(--rail-muted) }
+  .sidebar.open nav { flex:1 0 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)) }
+  .sidebar nav a { white-space:normal }
+  .header-tools .bell-list { position:absolute;top:100%;right:auto;inset-inline-end:0 }
+}
+@media(max-width:600px){
+  .header-tools { width:100%;justify-content:space-between;gap:4px }
+  .header-tools .bell { position:static }
+  .shell > header { position:relative }
+}
