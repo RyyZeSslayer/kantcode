@@ -121,3 +121,22 @@ test('Инспектор может пройти обе ветки провер�
   assert.equal(db.problems.filter(p=>inspectorQueueOf(p)==='schedule').length,3);
   assert.equal(db.problems.find(p=>p.title==='Перебои горячей воды').messages.length,3);
 });
+
+test('Уведомления о выезде зависят от вида мероприятия и срока',async()=>{
+  const {visitError}=await import('../src/visitPolicy.js');
+  const now=Date.parse('2026-12-03T09:00:00Z'), day=86400000;
+  const check={kind:'check',now,time:now+day,notify:true,hasDecision:true};
+  assert.equal(visitError(check),'');
+  assert.match(visitError({...check,time:check.time-1}),/24 часов/);
+  assert.match(visitError({...check,notify:false}),/требуется уведомление/);
+  assert.match(visitError({...check,hasDecision:false}),/копию решения/);
+  for(const kind of ['inspection','survey']){
+    assert.equal(visitError({...check,kind,notify:false}),'');
+    assert.match(visitError({...check,kind}),/недоступно/);
+  }
+  const urgent={kind:'urgent',now,time:now+3600000,received:now-3600000,reason:'Неотложные меры',notify:false};
+  assert.equal(visitError(urgent),'');
+  assert.equal(visitError({...urgent,notify:true,hasDecision:true}),'');
+  assert.match(visitError({...urgent,time:now+day}),/24 часов/);
+  assert.match(visitError({...urgent,reason:''}),/основание/);
+});

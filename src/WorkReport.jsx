@@ -1,3 +1,6 @@
+import {mediaStore} from './mediaStore.js';
+import {VisitForm} from './VisitForm.jsx';
+import {visitTypes} from './visitPolicy.js';
 import React,{useEffect,useState} from 'react';
 import {referUnresolved,configurePlan,appointmentNotice,address,state,isInspector,save,updateDeadlines,afterDays,logEvent,formatDate} from './model.js';
 import {classify} from './serviceTimes.js';
@@ -8,20 +11,6 @@ const templates=[
   ['Ремонт оборудования','Выполнен ремонт оборудования. После ремонта проведена проверка работоспособности.'],
   ['Проверка результата','Управляющая компания сообщает о выполнении работ и направляет заявку на подтверждение фактического устранения проблемы.']
 ];
-export async function mediaStore(mode,operation){
-  const db=await new Promise((resolve,reject)=>{
-    const req=indexedDB.open('pulse.report.media',1);
-    req.onupgradeneeded=()=>req.result.createObjectStore('files');
-    req.onsuccess=()=>resolve(req.result);
-    req.onerror=()=>reject(req.error);
-  });
-  try{return await new Promise((resolve,reject)=>{
-    const tx=db.transaction('files',mode);
-    const result=operation(tx.objectStore('files'));
-    tx.oncomplete=()=>resolve(result?.result);
-    tx.onabort=()=>reject(tx.error);
-  });}finally{db.close();}
-}
 export function Attachment({file,local=false}){
   const [url,setUrl]=useState('');
   useEffect(()=>{
@@ -49,19 +38,7 @@ export function FilePreviews({files}){
 }
 function Inspection({p}){
   const [outcome,setOutcome]=useState(''),[notes,setNotes]=useState('');
-  const [slot,setSlot]=useState(''),[error,setError]=useState('');
-  function schedule(e){
-    e.preventDefault();
-    if(!isInspector()||p.status!=='review'||!p.visitPlannedAt||p.visitAt)return;
-    updateDeadlines();
-    const time=Date.parse(slot+'+02:00');
-    if(!Number.isFinite(time)||time<=Date.parse(state.clock)){
-      setError('Выберите будущее время по часам демостенда.');return;
-    }
-    p.visitAt=new Date(time).toISOString();
-    logEvent(p,'Назначение выезда',appointmentNotice(p),'Инспектор');
-    setError('');setSlot('');save();
-  }
+  const [error,setError]=useState('');
   function record(e){
     e.preventDefault();
     if(!isInspector()||p.status!=='review'||!p.visitPlannedAt||!notes.trim()||!['fixed','open'].includes(outcome))return;
@@ -69,9 +46,14 @@ function Inspection({p}){
     if(!p.visitAt||Date.parse(p.visitAt)>Date.parse(state.clock)){setError('Результат можно внести после назначенного времени.');return;}
     setError('');
     const fixed=outcome==='fixed';
-    p.inspections=[...(p.inspections||[]),{time:state.clock,scheduledAt:p.visitAt,fixed,notes:notes.trim()}];
+    p.inspections=[...(p.inspections||[]),{time:state.clock,scheduledAt:p.visitAt,kind:p.visitKind,noticeSentAt:p.visitNoticeSentAt,urgency:p.visitUrgency,fixed,notes:notes.trim()}];
     p.awaitingReview=false;
-    if(!fixed)delete p.visitAt;
+    if(!fixed){
+      delete p.visitAt;
+      delete p.visitKind;
+      delete p.visitNoticeSentAt;
+      delete p.visitUrgency;
+    }
     if(fixed){
       p.status='closed';
       p.resolvedAt=state.clock;
@@ -80,10 +62,12 @@ function Inspection({p}){
     logEvent(p,fixed?'Подтверждение':'Результат выезда',fixed?'Инспектор подтвердил устранение при выезде и закрыл задачу':'После выезда проблема остаётся в надзоре','Инспектор');
     setOutcome('');setNotes('');save();
   }
-  return <div><h3>Выездная проверка</h3>
-    {p.inspections?.map((v,i)=><article key={i}><strong>{formatDate(v.time,true)} · {v.fixed?'Устранение подтверждено':'Проблема сохраняется'}</strong><p>{v.notes}</p></article>)}
+  return <div><h3>{visitTypes[p.visitKind]?.label||'Выездная проверка'}</h3>
+    {p.inspections?.map((v,i)=><article key={i}><strong>{formatDate(v.time,true)} · {v.fixed?'Устранение подтверждено':'Проблема сохраняется'}</strong><p>{v.notes}</p><a href={'#letters/'+p.id+'?inspection='+i}>{v.fixed?'Шаблон письма об устранении':'Шаблон письма о сохранившейся проблеме'}</a></article>)}
     {p.visitAt&&p.status==='review'&&<p className="notice" role="status">{appointmentNotice(p)}</p>}
-    {!p.visitAt&&p.status==='review'&&(isInspector()?<form onSubmit={schedule}><p>Место проверки — {address(p)}. Сейчас на демостенде {formatDate(state.clock,true)}.</p><label>Дата и время выезда (Калининград)<input type="datetime-local" required value={slot} onChange={e=>setSlot(e.target.value)}/></label><button className="btn" disabled={!slot}>Назначить выезд</button></form>:<p>ЖКХ назначает время проверки по адресу {address(p)}.</p>)}
+    {p.visitAt&&p.status==='review'&&p.visitKind&&<p>{p.visitNoticeSentAt?'УК уведомлена в демо · '+formatDate(p.visitNoticeSentAt,true):'Назначено без уведомления УК'}</p>}
+    {p.visitAt&&p.visitUrgency&&p.status==='review'&&<p>Срок извещения прокуратуры · {formatDate(new Date(Date.parse(p.visitUrgency.receivedAt)+86400000),true)}</p>}
+    {!p.visitAt&&p.status==='review'&&<VisitForm p={p}/>}
     {error&&<p role="alert">{error}</p>}
     {isInspector()&&p.status==='review'&&p.visitAt&&<form onSubmit={record}>
       <fieldset><legend>Итог осмотра на месте</legend>{[['open','Проблема сохраняется'],['fixed','Устранение подтверждено']].map(([value,label])=><label key={value} style={{display:'flex',alignItems:'center'}}><input type="radio" name="inspection" style={{width:'auto'}} required checked={outcome===value} onChange={()=>setOutcome(value)}/>{label}</label>)}</fieldset>

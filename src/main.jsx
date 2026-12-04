@@ -121,7 +121,7 @@ function Workspace({logout,theme}){
       {theme}{useDemo&&<Notifications cases={cases}/>}<AccountMark inspector={inspector}/><button className="logout" onClick={logout}>Выйти</button>
     </div>
   </header>
-  <main><div id="view">{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector&&!useDemo?'home':inspector?'supervision':'problems')}>{!useDemo?'На главную':'К списку проблем'} <Icon name="arrow"/></a></section>:<SectionIcon.Provider value={key==='problem'?'houses':key}><Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+initialStatus+'/'+useDemo} demo={useDemo} p={p} initialStatus={initialStatus}/></SectionIcon.Provider>}</div></main></div></>;
+  <main><div id="view">{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector&&!useDemo?'home':inspector?'supervision':'problems')}>{!useDemo?'На главную':'К списку проблем'} <Icon name="arrow"/></a></section>:<SectionIcon.Provider value={key==='problem'?'houses':key}><Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+(query||'')+'/'+useDemo} demo={useDemo} p={p} initialStatus={initialStatus}/></SectionIcon.Provider>}</div></main></div></>;
 }
 function App(){
   const [live,setLive]=useState(null);

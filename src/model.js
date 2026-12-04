@@ -63,7 +63,7 @@ export function isInspector() {
   return sessionStorage.getItem(sessionKey) === 'inspector';
 }
 export function visibleProblems() {
-  return isInspector() ? state.problems.filter(p => p.status === 'review' || p.escalatedAt) : state.problems;
+  return isInspector() ? state.problems.filter(p => p.status === 'review' || p.escalatedAt || p.inspections?.length) : state.problems;
 }
 export function activeProblem(p) {
   return p.status !== 'reported' && p.status !== 'closed';
