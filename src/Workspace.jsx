@@ -69,7 +69,7 @@ export function Journal() {
     const day=from||to?calendar.format(Date.parse(e.time)):'';
     return (!from||day>=from)&&(!to||day<=to)&&(!type||e.type===type)&&normalize(query).split(/\s+/).every(word=>key.includes(word));
   });
-  return <><Heading title="История действий" sub="История обращений, действий УК и передачи карточек в надзор."/><Panel className="table-panel" title="События"><div className="filters">
+  return <><Heading title="История" sub="История обращений, действий УК и передачи карточек в надзор."/><Panel className="table-panel" title="События"><div className="filters">
   <input type="search" aria-label="Поиск по номеру карточки или адресу" placeholder="Поиск по номеру или адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
   <FilterPicker label="Тип события" value={type} onChange={setType} options={ [['','Все типы событий'],...[...new Set(history.map(e=>e.type))].map(t=>[t,t])] }/>
   <label className="date-filter">С <input type="date" aria-label="Дата начала" value={from} max={to||undefined} onChange={e=>setFrom(e.target.value)}/></label>

@@ -17,7 +17,7 @@ const accounts={demo:'Кабинет УК',inspector:'Жилищный надз�
 const pages=[
   ['home','Главная',Overview],['statistics','Статистика',Statistics],['houses','Дома',Houses],
   ['supervision','Надзор',Supervision],['calendar','Календарь',VisitCalendar],
-  ['letters','Письма',Letters],['journal','История действий',Journal],['archive','Архив решённых задач',Archive],['inbox','Входящие письма',Mailbox],['guide','Справка инспектора',InspectorGuide]
+  ['letters','Письма',Letters],['journal','История',Journal],['archive','Архив решённых задач',Archive],['inbox','Входящие письма',Mailbox],['guide','Справка инспектора',InspectorGuide]
 ];
 const restricted=new Set(['supervision','calendar','access','letters']);
 
@@ -103,7 +103,7 @@ function Workspace({logout,theme}){
   },[useDemo]);
   return <>{menu&&<button className="menu-shade" aria-label="Закрыть меню" onClick={()=>setMenu(false)}/>}
   <aside className={'sidebar'+(menu?' open':'')} id="sidebar"><Brand/><div className="workspace">Рабочее пространство</div>
-  <nav aria-label="Рабочие разделы">{accessible.map(([k,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'home':key)?'page':undefined}><Icon name={k}/><span>{label}</span></a>)}</nav>
+  <nav aria-label="Рабочие разделы">{accessible.filter(([k])=>!inspector||k!=='archive').map(([k,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'home':key)?'page':undefined}><Icon name={k}/><span>{label}</span></a>)}</nav>
   <footer>Калининградская область</footer></aside>
   <div className="shell" data-role={role()}><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumb">Рабочая панель <span>/</span> <strong>{title}</strong></div>
     <div className="header-tools">
