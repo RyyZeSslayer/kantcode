@@ -5,7 +5,7 @@ import {Heading, Panel} from './ui.jsx';
 import './systemic.css';
 
 // Vite: set VITE_SYSTEMIC_API_URL to the full backend /api prefix if needed.
-const API = (import.meta.env.VITE_SYSTEMIC_API_URL || (import.meta.env.DEV ? 'http://localhost:8000/api' : '/api')).replace(/\/+$/, '');
+const API = (import.meta.env.VITE_SYSTEMIC_API_URL || (import.meta.env.DEV ? 'http://94.232.42.161:8000/api' : '/api')).replace(/\/+$/, '');
 const TILE_URL = import.meta.env.VITE_SYSTEMIC_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION = import.meta.env.VITE_SYSTEMIC_TILE_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const RISK = {high:'Высокий', warning:'Предупреждение', low:'Низкий'};
