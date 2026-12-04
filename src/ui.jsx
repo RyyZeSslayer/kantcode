@@ -2,11 +2,19 @@ import {stages,stageOf} from './supervision.js';
 import React from 'react';
 import { state,isInspector,statuses, formatDate } from './model.js';
 
+export function focusProblemAction() {
+  const action=document.getElementById('problem-accept');
+  const work=document.getElementById('problem-work');
+  const target=action||(work?.firstElementChild?work:null)||document.getElementById('problem-heading');
+  target?.focus({preventScroll:true});
+  target?.scrollIntoView({block:'start'});
+}
+
 export function Link({to, id, children, button=false}) {
   return <a className={button?'btn':undefined} href={'#'+to+(id?'/'+encodeURIComponent(id):'')}>{children}</a>;
 }
-export function Heading({title, sub, children}) {
-  return <div className="page-head"><div><h1>{title}</h1><p className="subtitle">{sub}</p></div>{children}</div>;
+export function Heading({title, sub, children, id}) {
+  return <div className="page-head"><div><h1 id={id} tabIndex={id?-1:undefined}>{title}</h1><p className="subtitle">{sub}</p></div>{children}</div>;
 }
 export function Panel({title, sub, children}) {
   return <section><h2>{title}</h2>{sub && <p className="hint">{sub}</p>}{children}</section>;

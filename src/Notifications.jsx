@@ -1,3 +1,4 @@
+import {focusProblemAction} from './ui.jsx';
 import {nextStep} from './serviceTimes.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {address,byDeadline,deadlineLevel,deadlineLabels} from './model.js';
@@ -28,8 +29,7 @@ export function Notifications({cases}){
     const target=e.currentTarget.hash;
     setOpen(false);
     if(location.hash!==target){location.hash=target;return;}
-    const work=document.getElementById('problem-work');
-    if(work?.firstElementChild){work.focus();work.scrollIntoView({block:'start'});}
+    focusProblemAction();
   }
   return <div ref={root} className="bell" onKeyDown={e=>{
     if(e.key==='Escape'&&open){setOpen(false);trigger.current.focus();}

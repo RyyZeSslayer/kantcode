@@ -25,10 +25,16 @@ export function Overview({initialStatus,initialSlide=0}) {
   <Problems initialStatus={initialStatus} embedded/></>;
 }
 export function Statistics(){
-  const cases=visibleProblems().filter(activeProblem);
+  const [query,setQuery]=useState(''),[scope,setScope]=useState('');
+  const matching=visibleProblems().filter(p=>normalize(address(p)).includes(normalize(query.trim())));
+  const cases=matching.filter(p=>activeProblem(p)&&(!scope||p.status===scope));
   return <><Heading title="Статистика"/>
-  <Panel title="Дома с резким ростом жалоб" sub="От трёх жалоб за последние семь дней при росте вдвое относительно среднего за неделю в предыдущие 28 дней."><Table cols={['Адрес','За 7 дней','Среднее за неделю ранее']} rows={complaintSpikes(visibleProblems()).map(h=>[h.label,h.recent,(h.previous/4).toLocaleString('ru-RU')])} empty="Домов с таким ростом жалоб нет."/></Panel>
-  <Panel title="Обращения по домам"><Table cols={['Адрес','Проблемы','Обращения','В надзоре']} rows={[...new Set(cases.map(address))].map(a=>{const group=cases.filter(p=>address(p)===a);return [<Link to="houses" id={group[0].id}>{a}</Link>,group.length,group.reduce((n,p)=>n+p.messages.length,0),group.filter(p=>p.status==='review').length]})}/></Panel>
+  <Panel title="Фильтры"><div className="filters">
+    <input type="search" aria-label="Поиск по адресу" placeholder="Поиск по адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
+    {(query||scope)&&<button className="secondary" onClick={()=>{setQuery('');setScope('');}}>Сбросить фильтры</button>}
+  </div></Panel>
+  <Panel title="Дома с резким ростом жалоб" sub="От трёх жалоб за последние семь дней при росте вдвое относительно среднего за неделю в предыдущие 28 дней."><Table cols={['Адрес','За 7 дней','Среднее за неделю ранее']} rows={complaintSpikes(matching).map(h=>[h.label,h.recent,(h.previous/4).toLocaleString('ru-RU')])} empty="Домов с таким ростом жалоб нет."/></Panel>
+  <Panel title="Обращения по домам"><div className="filters"><FilterPicker label="Статус обращений по домам" value={scope} onChange={setScope} options={ [['','Все активные'],['pending','В ожидании'],['work','В работе'],['review','В надзоре']] }/></div><Table cols={['Адрес','Проблемы','Обращения','В надзоре']} rows={[...new Set(cases.map(address))].map(a=>{const group=cases.filter(p=>address(p)===a);return [<Link to="houses" id={group[0].id}>{a}</Link>,group.length,group.reduce((n,p)=>n+p.messages.length,0),group.filter(p=>p.status==='review').length]})} empty="По выбранным фильтрам обращений нет."/></Panel>
 </>;
 }
 export function Houses({p}) {

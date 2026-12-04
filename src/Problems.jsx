@@ -50,8 +50,8 @@ export function Problems({deadlines=false,initialStatus='',embedded=false}) {
     {!matches.length&&<button className="secondary" onClick={()=>{setCategory('');setQuery('');setStatus('');setFrom('');setTo('');setSort(deadlines?'deadline':'new');}}>Сбросить фильтры</button>}</Panel></>;
 }
 export function Detail({p}) {
-  return <><Heading title={p.title} sub={p.id+' · Калининград, '+address(p)}>{isInspector()&&<Link to="letters" id={p.id} button>Подготовить письмо</Link>}</Heading>
-  {isInspector()&&stageOf(p,state.clock)==='received'&&<button className="btn" onClick={()=>{p.inspectorStartedAt=state.clock;logEvent(p,'Рассмотрение','Дело принято на рассмотрение','Инспектор');save();}}>Принять на рассмотрение</button>}
+  return <><Heading id="problem-heading" title={p.title} sub={p.id+' · Калининград, '+address(p)}>{isInspector()&&<Link to="letters" id={p.id} button>Подготовить письмо</Link>}</Heading>
+  {isInspector()&&stageOf(p,state.clock)==='received'&&<button id="problem-accept" className="btn" onClick={()=>{p.inspectorStartedAt=state.clock;logEvent(p,'Рассмотрение','Дело принято на рассмотрение','Инспектор');save();}}>Принять на рассмотрение</button>}
   <div className={'notice '+(p.status==='review'?'alert':'')}><div><b>{p.reason||statuses[p.status]}</b><p>{p.messages[0].text}</p></div></div>
   <div className="columns"><Panel title="Связанные обращения"><Table cols={['Дата','Обезличенный текст','Источник']} rows={p.messages.map(m=>[formatDate(m.date),m.text,m.source])}/></Panel>
   <Panel title="Объект и обработка"><p>УК «Северный квартал»</p><p><Link to="houses" id={p.id}>{address(p)}</Link></p><Badge p={p}/><p>Срок: {formatDate(p.deadline,true)}</p></Panel></div>

@@ -6,6 +6,7 @@ import {Archive,Detail} from './Problems.jsx';
 import {Overview,Statistics,Houses,Journal} from './Workspace.jsx';
 import {Letters,Mailbox} from './Operations.jsx';
 import {role} from './model.js';
+import {focusProblemAction} from './ui.jsx';
 import {Notifications} from './Notifications.jsx';
 import '../styles.css';
 const accounts={demo:'Кабинет УК',inspector:'Жилищный надзор'};
@@ -57,8 +58,7 @@ function Workspace({logout}){
   const unavailable=(!page && !!route) || (['problem','houses','letters'].includes(key) && (!p || (key==='problem' && !id)));
   useEffect(()=>{
     document.title=title+' · ЖКХ Pulse';setMenu(false);updateDeadlines();
-    const work=new URLSearchParams(query).get('action')==='work' && document.getElementById('problem-work');
-    if(work?.firstElementChild){work.focus();work.scrollIntoView({block:'start'});}else window.scrollTo(0,0);
+    if(new URLSearchParams(query).get('action')==='work')focusProblemAction();else window.scrollTo(0,0);
   },[hash,title]);
   useEffect(()=>{
     const tick=setInterval(updateDeadlines,60000);
