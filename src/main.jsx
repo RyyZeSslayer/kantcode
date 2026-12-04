@@ -6,7 +6,7 @@ import {appointmentNotice,sessionKey,activeProblem,isInspector,visibleProblems,s
 import {Archive,Detail} from './Problems.jsx';
 import {Overview,Statistics,Houses,Journal} from './Workspace.jsx';
 import {Letters,Mailbox} from './Operations.jsx';
-import {role} from './model.js';
+import {organization,role} from './model.js';
 import {focusProblemAction} from './ui.jsx';
 import {Notifications} from './Notifications.jsx';
 import '../styles.css';
@@ -24,6 +24,13 @@ const themeKey='pulse.theme';
 function ThemeSwitch({dark,onToggle}){
   const label=dark?'Включить светлую тему':'Включить тёмную тему';
   return <button type="button" className="theme-switch" aria-label={label} title={label} onClick={onToggle}><Icon name={dark?'sun':'moon'}/></button>;
+}
+const companyLogos={'УК «Северный квартал»':'company'};
+function AccountMark({inspector}){
+  const label=inspector?accounts.inspector:organization;
+  return <span className="account-mark" role="img" aria-label={label} title={label}>
+    <Icon name={inspector?'inspector':companyLogos[organization]||'houses'}/>
+  </span>;
 }
 function Login({onLogin,theme}){
   const [error,setError]=useState(''),[info,setInfo]=useState('');
@@ -76,8 +83,11 @@ function Workspace({logout,theme}){
   <aside className={'sidebar'+(menu?' open':'')} id="sidebar"><Brand/><div className="workspace">Рабочее пространство</div>
   <nav aria-label="Рабочие разделы">{accessible.map(([k,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'home':key)?'page':undefined}><Icon name={k}/><span>{label}</span></a>)}</nav>
   <footer>Калининградская область</footer></aside>
-  <div className="shell" data-role={role()}><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumb">Рабочая панель <span>/</span> {title}</div><span className="demo">Данные для демо</span>
-  {theme}<Notifications cases={cases}/><span className="role">{accounts[role()]}</span><button className="logout" onClick={logout}>Выйти</button></header>
+  <div className="shell" data-role={role()}><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumb">Рабочая панель <span>/</span> {title}</div>
+    <div className="header-tools"><span className="demo">Данные для демо</span>
+      {theme}<Notifications cases={cases}/><AccountMark inspector={inspector}/><button className="logout" onClick={logout}>Выйти</button>
+    </div>
+  </header>
   <main><div id="view">{visits.some(c=>key!=='problem'||c.id!==id)&&<section aria-label="Уведомления о проверках"><h2>Выездные проверки</h2>{visits.filter(c=>key!=='problem'||c.id!==id).map(c=><p key={c.id}><a href={'#problem/'+c.id}>{c.title} · ул. {c.street}, {c.house}</a> — {c.visitAt?appointmentNotice(c):'требуется назначить дату и время' }</p>)}</section>}{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем <Icon name="arrow"/></a></section>:<Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+initialStatus} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
 }
 function App(){

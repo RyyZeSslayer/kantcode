@@ -292,3 +292,22 @@ label > select { appearance:none;padding-inline-end:30px }
 label:has(> select)::after { position:absolute;right:13px;bottom:17px;pointer-events:none;color:var(--muted) }
 input::file-selector-button { color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:5px 8px;margin-inline-end:8px;font:inherit }
 @media(max-width:900px){.menu-shade{inset:0}}
+
+:root { --rail:264px }
+.sidebar { width:min(var(--rail),calc(100vw - 48px)) }
+.sidebar nav a { white-space:nowrap;overflow-wrap:normal }
+.shell > header { flex-wrap:nowrap }
+.breadcrumb { min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.header-tools { display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap }
+.header-tools .logout { min-height:40px;padding-inline:12px;white-space:nowrap }
+.header-tools .demo { margin-right:6px }
+.account-mark { display:grid;place-items:center;width:40px;height:40px;flex:none;border:1px solid var(--line);border-radius:8px;background:var(--selected);color:var(--on-selected) }
+.account-mark .icon { width:22px;height:22px }
+.grid-table :is(th,td)[data-label="Статус"],.grid-table .badge { white-space:nowrap;overflow-wrap:normal }
+@media(min-width:601px){
+  .grid-table :is(th,td)[data-label="Статус"] { width:1% }
+}
+@media(min-width:601px) and (max-width:760px){.header-tools .demo{display:none}}
+@media(max-width:380px){
+  .grid-table td:is([data-label="Статус"],:has(.badge)) { grid-template-columns:minmax(0,1fr);gap:3px }
+}

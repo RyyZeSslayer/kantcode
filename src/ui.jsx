@@ -26,7 +26,7 @@ export function Badge({p}) {
   }
   return <span className={'badge '+p.status}>{statuses[p.status]}</span>; }
 export function Table({cols, rows, rowClasses=[], empty='Записей нет.'}) {
-  return <><table className="grid-table"><thead><tr>{cols.map(c=><th key={c} scope="col">{c}</th>)}</tr></thead>
+  return <><table className="grid-table"><thead><tr>{cols.map(c=><th key={c} scope="col" data-label={c}>{c}</th>)}</tr></thead>
   <tbody>{rows.map((row,i)=><tr key={i} className={rowClasses[i]}>{row.map((cell,j)=><td key={cols[j]} data-label={cols[j]}>{cell}</td>)}</tr>)}</tbody></table>
   {!rows.length && <p role="status" className="hint">{empty}</p>}</>;
 }

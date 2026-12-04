@@ -5,6 +5,8 @@ const paths={
   statistics:'M4 4v16h16M8 16v-4m5 4V8m5 8v-6',
   houses:'M3 21h18M5 21V5h9v16m0-12h5v12M8 9h3m-3 4h3m-3 4h3',
   supervision:'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zm-3-10 2 2 4-4',
+  inspector:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM3 21v-2a5 5 0 0 1 5-5h4m7 0 3 1v2c0 2-1 4-3 5-2-1-3-3-3-5v-2z',
+  company:'M3 19h18M5 19v-8l5-4v12m0-14 8 4v10m-5-7h2m-2 3h2',
   letters:'M3 5h18v14H3zM3 6l9 7 9-7',
   inbox:'M3 13l3-8h12l3 8v6H3zm0 0h5l2 3h4l2-3h5',
   journal:'M12 7v5l3 2M4.6 7A9 9 0 1 1 3 12m0-8v4h4',
