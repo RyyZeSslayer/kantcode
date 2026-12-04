@@ -32,15 +32,35 @@ const examples = [
   ['archive','Кленовая','3','Противопожарная дверь','Дверь к пожарной лестнице задевает коробку и остаётся приоткрытой.','Отрегулировали петли и проверили защёлку.','2026-08-25']
 ];
 
-export function addDemoCases(db, now, archiveTime) {
-  if(db.demoCasesVersion===1)return;
+const additionalExamples = [
+  ['pending','Речная','23','Скользкие ступени','После оттепели на ступенях первого подъезда осталась наледь.'],
+  ['pending','Тихая','17','Сломана почтовая секция','В общем холле от стены отходит ряд почтовых ящиков.'],
+  ['work','Липовая','9','Поручень пандуса','Нижнее крепление поручня качается. Бригада осматривает пандус.'],
+  ['work','Речная','23','Протечка в подвале','На трубе обратки видны капли. Для замены муфты нужен доступ в подвал.'],
+  ['work','Тихая','17','Освещение лестницы','Лампы на двух площадках мигают после включения.'],
+  ['received','Липовая','9','Авария вводного щита','УК обесточила щит после задымления и сообщила, что своими силами устранить повреждение не удалось.'],
+  ['awaiting','Речная','23','Течь водостока','Вода из стыка трубы попадает на стену.','Заменили муфту, приложили фото стыка после проверки водой.'],
+  ['revision','Тихая','17','Плитка на лестнице','У порога откололись две плитки.','Заменили повреждённые плитки у входа.'],
+  ['future','Липовая','9','Ограждение балкона','Жильцы сообщают, что стойка общего балкона шатается.','Усилили крепление стоек.'],
+  ['visit','Речная','23','Просадка отмостки','Возле водостока появилась глубокая щель в отмостке.','Восстановили основание и примыкание к цоколю.'],
+  ['approved','Тихая','17','Дверь эвакуационного выхода','Дверь с трудом открывается изнутри.','Заменили защёлку и проверили открывание двери.'],
+  ['closed','Липовая','9','Уборка веток','После ветра ветки перекрывают подход к контейнерам.','Освободили проход и вывезли ветки.']
+];
+
+export function addDemoCases(db, now, archiveTime, additional = false) {
+  const marker = additional ? 'additionalDemoCasesVersion' : 'demoCasesVersion';
+  if(db[marker]===1)return;
+  const rows = additional ? additionalExamples : examples;
   const day=86400000;
   let next=Math.max(100,...db.problems.map(p=>Number(p.id.slice(2))||0))+1;
-  for(const [index,[stage,street,house,title,text,body,closedDate]] of examples.entries()){
+  for(const [index,[stage,street,house,title,text,body,closedDate]] of rows.entries()){
     const archived=stage==='archive';
     const resolved=archived?Date.parse(closedDate+'T10:00:00+02:00'):now-day;
-    const supervised=['review','awaiting','revision','schedule','future','visit','approved','archive'].includes(stage);
-    const start=archived?resolved-9*day:supervised?now-10*day:now-(stage==='pending'?index%3:2)*day;
+    const supervised=['review','awaiting','revision','schedule','future','visit','approved','archive','received'].includes(stage);
+    const remainingDays = [3, 0.125, 0.25, 2.5, 5][index];
+    const timed = additional && (stage==='pending'||stage==='work');
+    const duration = stage==='pending'?db.rules.accept:db.rules.work+0.1;
+    const start=timed?now-Math.max(stage==='work'?0.1:0,duration-remainingDays)*day:archived?resolved-9*day:supervised?now-10*day:now-(stage==='pending'?index%3:2)*day;
     const at=days=>new Date(start+days*day).toISOString();
     const id='P-'+String(next++).padStart(3,'0');
     const status=supervised?'review':stage;
@@ -53,7 +73,7 @@ export function addDemoCases(db, now, archiveTime) {
     event(at(0.1),'Принято в работу','УК приняла задачу в работу','УК «Северный квартал»');
     if(stage==='work'||stage==='reported')p.deadline=at(0.1+db.rules.work);
     if(supervised){
-      p.escalatedAt=at(5.1);p.reason='Истёк срок выполнения работ';
+      p.escalatedAt=at(5.1);p.reason=stage==='received'?'УК сообщила, что проблема не решена':'Истёк срок выполнения работ';
       event(p.escalatedAt,'Эскалация',p.reason);
       if(stage==='review'){
         const letter={id,role:'inspector',time:at(5.5),recipient:'УК «Северный квартал»',body:'Просим сообщить о состоянии межпанельных швов по адресу: ул. '+street+', '+house+'.'};
@@ -91,7 +111,7 @@ export function addDemoCases(db, now, archiveTime) {
       if(archived){p.archivedAt=new Date(archiveTime(p.resolvedAt)).toISOString();event(p.archivedAt,'Архивация','Задача перенесена в архив');}
     }
   }
-  db.imports.unshift({name:'Учебный набор обращений',time:new Date(now).toISOString(),added:examples.length,skipped:0,unmatched:0});
+  db.imports.unshift({name:additional?'Дополнительные ситуации УК и надзора':'Учебный набор обращений',time:new Date(now).toISOString(),added:rows.length,skipped:0,unmatched:0});
   db.events.sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
-  db.demoCasesVersion=1;
+  db[marker]=1;
 }

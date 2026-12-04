@@ -1,3 +1,4 @@
+import LiveCases,{liveApi,readCases} from './LiveCases.jsx';
 import {Icon} from './Icon.jsx';
 import {VisitCalendar} from './Calendar.jsx';
 import {CompanyGuide,InspectorHome,InspectorGuide,Supervision} from './Inspector.jsx';
@@ -46,13 +47,18 @@ function AccountMark({inspector}){
     <span className="account-tooltip" aria-hidden="true">{label}</span>
   </span>;
 }
-function Login({onLogin,theme}){
+function Login({onLogin,onLive,theme}){
   const [error,setError]=useState(''),[info,setInfo]=useState('');
-  function submit(e){
+  async function submit(e){
     e.preventDefault();const form=new FormData(e.currentTarget);
     const login=form.get('username').trim();
     if(Object.keys(accounts).includes(login) && form.get('password')==='pulse39')onLogin(login);
-    else {setInfo('');setError('Проверьте логин и пароль демоаккаунта.');}
+    else if(['uk','inspector'].includes(login)&&liveApi.startsWith('https://')){
+      try{
+        const auth='Basic '+btoa(login+':'+form.get('password'));
+        await readCases(auth);onLive({auth,role:login});
+      }catch(e){setError(e.message);}
+    }else {setInfo('');setError('Проверьте логин и пароль.');}
   }
   return <main className="login-page">
     <div className="login-top"><Brand/>{theme}</div>
@@ -118,6 +124,7 @@ function Workspace({logout,theme}){
   <main><div id="view">{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector&&!useDemo?'home':inspector?'supervision':'problems')}>{!useDemo?'На главную':'К списку проблем'} <Icon name="arrow"/></a></section>:<SectionIcon.Provider value={key==='problem'?'houses':key}><Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+initialStatus+'/'+useDemo} demo={useDemo} p={p} initialStatus={initialStatus}/></SectionIcon.Provider>}</div></main></div></>;
 }
 function App(){
+  const [live,setLive]=useState(null);
   const [signed,setSigned]=useState(()=>Object.keys(accounts).includes(sessionStorage.getItem(sessionKey)));
   const [themeMode,setThemeMode]=useState(()=> {
     const saved=localStorage.getItem(themeKey);
@@ -128,7 +135,8 @@ function App(){
     document.documentElement.dataset.theme=themeMode;
     localStorage.setItem(themeKey,themeMode);
   },[themeMode]);
-  if(!signed)return <Login theme={theme} onLogin={login=>{sessionStorage.setItem(sessionKey,login);setSigned(true);}}/>;
+  if(live)return <LiveCases session={live} theme={theme} logout={()=>setLive(null)}/>;
+  if(!signed)return <Login theme={theme} onLive={setLive} onLogin={login=>{sessionStorage.setItem(sessionKey,login);setSigned(true);}}/>;
   return <Workspace theme={theme} logout={()=>{sessionStorage.removeItem(sessionKey);location.hash='';setSigned(false);document.title='Вход · Умное ЖКХ';}}/>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

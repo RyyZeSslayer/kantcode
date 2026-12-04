@@ -17,3 +17,6 @@ app.include_router(router, prefix='/api')
 @app.get('/')
 def root():
     return {'name': 'kantcode API', 'version': VERSION, 'docs': '/docs'}
+
+from app.workspace import router as workspace_router
+app.include_router(workspace_router, prefix='/api')

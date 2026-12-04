@@ -40,6 +40,11 @@ function loadDemo() {
     localStorage.setItem(storageKey,JSON.stringify(db));
   }
   if(addInspectorCases(db))localStorage.setItem(storageKey,JSON.stringify(db));
+  if(!db.additionalDemoCasesVersion){
+    const elapsed=db.startedAt?Math.max(0,Date.now()-db.startedAt):0;
+    addDemoCases(db,Date.parse(initialDate)+elapsed,archiveTime,true);
+    localStorage.setItem(storageKey,JSON.stringify(db));
+  }
   for(const p of db.problems){
     if(p.visitPlannedAt&&!p.visitAt&&!p.inspections?.length&&p.reports?.filter(r=>r.revision).length>=3){
       delete p.visitPlannedAt;

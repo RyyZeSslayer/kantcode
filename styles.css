@@ -698,3 +698,8 @@ section.table-panel { background:var(--surface);border:1px solid var(--line);bor
   .mail-meta { grid-row:2;grid-column:2;display:flex;flex-wrap:wrap;gap:8px;text-align:left }
   .mail-item summary>.icon { grid-column:3;grid-row:1 }
 }
+
+.live-cases { margin: auto; max-width: 90rem; padding: 1.5rem; }
+.live-cases header { display:flex; align-items:center; gap:1rem; position:static; }
+.live-cases header strong { margin-right:auto; }
+.live-cases section { overflow-x:auto; }

@@ -93,3 +93,20 @@ test('Срочное уточнение дополняет общую карто
   assert.match(p.reason,/Освободить пассажиров/);
   assert.equal(state.events.filter(e=>e.id===p.id&&e.type==='Эскалация').length,1);
 });
+
+test('Дополнительные демодела дают разные сроки УК и очереди инспектора',async()=>{
+  const {addDemoCases}=await import('../src/demoCases.js');
+  const {stageOf}=await import('../src/supervision.js');
+  const clock='2026-12-03T11:00:00+02:00', now=Date.parse(clock);
+  const old={id:'P-231',title:'Сохранённое дело'};
+  const db={problems:[old],events:[],imports:[],letters:[],rules:{accept:3,work:5},demoCasesVersion:1};
+  addDemoCases(db,now,null,true);
+  addDemoCases(db,now+3600000,null,true);
+  assert.equal(db.problems.length,13);
+  assert.equal(db.problems[0],old);
+  assert.equal(new Set(db.problems.map(p=>p.id)).size,13);
+  const hours=db.problems.filter(p=>p.deadline).map(p=>(Date.parse(p.deadline)-now)/3600000);
+  assert.deepEqual(hours,[72,3,6,60,120]);
+  assert.deepEqual(db.problems.filter(p=>p.status==='review').map(p=>stageOf(p,clock)),
+    ['received','report','revision','scheduled','result']);
+});
