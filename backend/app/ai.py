@@ -107,3 +107,6 @@ if __name__ == "__main__":
     print("\n✅ Ответ GigaChat:")
     print(answer)
 
+
+
+
