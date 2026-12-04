@@ -25,6 +25,7 @@ __pycache__/
 # Переменные окружения (пароли, API-ключи)
 .env
 .env.local
+accounts.env
 
 # --- Node.js (Frontend) ---
 # База зависимостей npm (скачивается командой npm install)
