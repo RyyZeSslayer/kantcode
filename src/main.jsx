@@ -22,14 +22,17 @@ const restricted=new Set(['supervision','access','letters']);
 function Brand(){return <div className="brand"><b className="brand-mark">Ж</b>ЖКХ Pulse</div>;}
 const themeKey='pulse.theme';
 function ThemeSwitch({dark,onToggle}){
-  const label=dark?'Включить светлую тему':'Включить тёмную тему';
-  return <button type="button" className="theme-switch" aria-label={label} title={label} onClick={onToggle}><Icon name={dark?'sun':'moon'}/></button>;
+  return <button type="button" className="theme-switch" role="switch" aria-label="Тёмная тема" aria-checked={dark}
+    title={dark?'Включить светлую тему':'Включить тёмную тему'} onClick={onToggle}>
+    <span><Icon name="sun"/></span><span><Icon name="moon"/></span>
+  </button>;
 }
 const companyLogos={'УК «Северный квартал»':'company'};
 function AccountMark({inspector}){
   const label=inspector?accounts.inspector:organization;
-  return <span className="account-mark" role="img" aria-label={label} title={label}>
+  return <span className="account-mark" role="img" aria-label={label} tabIndex={0}>
     <Icon name={inspector?'inspector':companyLogos[organization]||'houses'}/>
+    <span className="account-tooltip" aria-hidden="true">{label}</span>
   </span>;
 }
 function Login({onLogin,theme}){
