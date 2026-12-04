@@ -17,7 +17,12 @@ const base = (import.meta.env.VITE_MRK_API_URL || "/api/mrk").replace(
   /\/$/,
   "",
 );
+const configuredApi =
+  Boolean(import.meta.env.VITE_MRK_API_URL) ||
+  (!location.hostname.endsWith(".github.io") && location.protocol !== "file:");
 async function api(path, token, data, signal) {
+  if (!configuredApi)
+    throw Error("Рабочий сервер МРК пока не подключён к этой версии сайта.");
   let r;
   try {
     r = await fetch(base + path, {
@@ -384,24 +389,31 @@ export function Desk({ theme }) {
         ) : !logged ? (
           <section className="mrk-login">
             <h1>Рабочий вход</h1>
-            <form onSubmit={login}>
-              <label>
-                Логин
-                <input name="login" autoComplete="username" required />
-              </label>
-              <label>
-                Пароль
-                <input
-                  name="pass"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                />
-              </label>
-              <button className="primary" disabled={busy}>
-                Войти
-              </button>
-            </form>
+            {configuredApi ? (
+              <form onSubmit={login}>
+                <label>
+                  Логин
+                  <input name="login" autoComplete="username" required />
+                </label>
+                <label>
+                  Пароль
+                  <input
+                    name="pass"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                  />
+                </label>
+                <button className="primary" disabled={busy}>
+                  Войти
+                </button>
+              </form>
+            ) : (
+              <p>
+                Рабочий сервер МРК пока не подключён. Кабинеты доступны в
+                демонстрационном режиме.
+              </p>
+            )}
           </section>
         ) : c ? (
           <Case
