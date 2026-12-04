@@ -29,7 +29,8 @@ export function Overview({initialStatus,initialSlide=0}) {
   <Problems initialStatus={initialStatus} embedded/></>;
 }
 export function Statistics({demo=true}) {
-  const [tab,setTab]=useState('systemic');
+  const available=Boolean(import.meta.env.VITE_SYSTEMIC_API_URL)||!location.hostname.endsWith('.github.io');
+  const [tab,setTab]=useState(available?'systemic':'general');
   return <>
     <div className="dashboard-controls">
       <div role="group" aria-label="Разделы статистики">
@@ -41,7 +42,7 @@ export function Statistics({demo=true}) {
         </button>
       </div>
     </div>
-    {tab==='systemic' ? <SystemicStatistics/> : <GeneralStatistics demo={demo}/>}
+    {tab==='systemic' ? (available?<SystemicStatistics/>:<Panel title="Карта системных проблем"><p>Для карты нужен подключённый сервер аналитики. Данные этого кабинета доступны в общей статистике.</p><button className="secondary" onClick={()=>setTab('general')}>Открыть общую статистику</button></Panel>) : <GeneralStatistics demo={demo}/>}
   </>;
 }
 
