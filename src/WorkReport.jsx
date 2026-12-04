@@ -134,8 +134,9 @@ export function WorkReport({p}){
       if(p.awaitingReview)throw Error('Отчёт уже передан на проверку.');
       if(forwarded){p.escalatedAt ||= state.clock;p.awaitingReview=true;}
       p.reports=[...reports,{body:body.trim(),time:state.clock,files:attached,forwarded}];
-      p.reportedAt=state.clock;p.status=forwarded?'review':'reported';
-      if(forwarded)p.deadline=null;
+      p.reportedAt=state.clock;p.status=forwarded?'review':'closed';
+      p.deadline=null;
+      if(!forwarded)p.resolvedAt=state.clock;
       logEvent(p,'Отчёт о работах',forwarded?'Отчёт о выполнении передан в ЖКХ':'Отчёт сохранён в базе УК');
       state.events[0].forwarded=forwarded;setBody('');setFiles([]);save();
     }catch(err){setError(err.message||'Не удалось сохранить отчёт.');}finally{setBusy(false);}

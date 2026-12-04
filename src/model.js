@@ -172,6 +172,13 @@ function updateDeadlines() {
   let changed=false;
   for(const p of state.problems) {
     if (p.archivedAt) continue;
+    const report=p.status==='reported'&&!p.escalatedAt?p.reports?.at(-1):null;
+    if(report?.forwarded===false&&report.time){
+      p.status='closed';
+      p.resolvedAt=p.resolvedAt||report.time;
+      p.deadline=null;
+      changed=true;
+    }
     if (p.status === 'closed') {
       const due=archiveTime(resolutionTime(p));
       if (Date.parse(state.clock)>=due) {
