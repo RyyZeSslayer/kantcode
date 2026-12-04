@@ -1,3 +1,4 @@
+import {Icon} from './Icon.jsx';
 import {CompanyGuide,InspectorHome,InspectorGuide,Supervision} from './Inspector.jsx';
 import React,{useEffect,useState,useSyncExternalStore} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -12,14 +13,19 @@ import '../styles.css';
 const accounts={demo:'Кабинет УК',inspector:'Жилищный надзор'};
 
 const pages=[
-  ['home','▪','Главная',Overview],['statistics','▥','Статистика',Statistics],['houses','⌂','Дома',Houses],
-  ['supervision','▤','Надзор',Supervision],
-  ['letters','✉','Письма',Letters],['journal','≡','История действий',Journal],['archive','▤','Архив решённых задач',Archive],['inbox','✉','Входящие письма',Mailbox],['guide','?','Справка инспектора',InspectorGuide]
+  ['home','Главная',Overview],['statistics','Статистика',Statistics],['houses','Дома',Houses],
+  ['supervision','Надзор',Supervision],
+  ['letters','Письма',Letters],['journal','История действий',Journal],['archive','Архив решённых задач',Archive],['inbox','Входящие письма',Mailbox],['guide','Справка инспектора',InspectorGuide]
 ];
-const restricted=new Set(['supervision','import','access','letters']);
+const restricted=new Set(['supervision','access','letters']);
 
 function Brand(){return <div className="brand"><b className="brand-mark">Ж</b>ЖКХ Pulse</div>;}
-function Login({onLogin}){
+const themeKey='pulse.theme';
+function ThemeSwitch({dark,onToggle}){
+  const label=dark?'Включить светлую тему':'Включить тёмную тему';
+  return <button type="button" className="theme-switch" aria-label={label} title={label} onClick={onToggle}><Icon name={dark?'sun':'moon'}/></button>;
+}
+function Login({onLogin,theme}){
   const [error,setError]=useState(''),[info,setInfo]=useState('');
   function submit(e){
     e.preventDefault();const form=new FormData(e.currentTarget);
@@ -28,7 +34,7 @@ function Login({onLogin}){
     else {setInfo('');setError('Проверьте логин и пароль демоаккаунта.');}
   }
   return <main className="login-page"><section className="login-panel">
-    <Brand/><h1>Вход в кабинет</h1><p className="hint">Введите логин и пароль сотрудника.</p>
+    <Brand/>{theme}<h1>Вход в кабинет</h1><p className="hint">Введите логин и пароль сотрудника.</p>
     <form onSubmit={submit}><label>Логин<input name="username" required autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Введите логин"/></label>
     <label>Пароль<input type="password" name="password" required autoComplete="current-password" placeholder="Введите пароль"/></label>
     {error&&<p role="alert" className="login-error">{error}</p>}<button className="btn">Войти</button></form>
@@ -37,7 +43,7 @@ function Login({onLogin}){
   </section></main>;
 }
 function subscribeRoute(fn){window.addEventListener('hashchange',fn);return ()=>window.removeEventListener('hashchange',fn);}
-function Workspace({logout}){
+function Workspace({logout,theme}){
   useSyncExternalStore(subscribe,snapshot);
   const hash=useSyncExternalStore(subscribeRoute,()=>location.hash);
   const [path,query]=hash.slice(1).split('?');
@@ -48,10 +54,10 @@ function Workspace({logout}){
   const [menu,setMenu]=useState(false);
   const inspector=isInspector();
   const accessible=pages.filter(([key])=>inspector ? key!=='inbox' : !restricted.has(key))
-    .map(page=>!inspector&&page[0]==='guide'?['guide','?','Справка УК',CompanyGuide]:page);
+    .map(page=>!inspector&&page[0]==='guide'?['guide','Справка УК',CompanyGuide]:page);
   const home='home';
-  const page=route==='problem'?['problem','','Карточка проблемы',Detail]:accessible.find(([k])=>k===route);
-  const [key,,title,PageScreen]=page || accessible.find(([k])=>k===home);
+  const page=route==='problem'?['problem','Карточка проблемы',Detail]:accessible.find(([k])=>k===route);
+  const [key,title,PageScreen]=page || accessible.find(([k])=>k===home);
   const Screen=inspector&&key==='home'?InspectorHome:PageScreen;
   const cases=visibleProblems();
   const visits=inspector?cases.filter(c=>c.visitPlannedAt && c.status==='review'):[];
@@ -68,15 +74,24 @@ function Workspace({logout}){
   },[]);
   return <>{menu&&<button className="menu-shade" aria-label="Закрыть меню" onClick={()=>setMenu(false)}/>}
   <aside className={'sidebar'+(menu?' open':'')} id="sidebar"><Brand/><div className="workspace">Рабочее пространство</div>
-  <nav aria-label="Рабочие разделы">{accessible.map(([k,glyph,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'home':key)?'page':undefined}><i aria-hidden="true">{glyph}</i>{label}</a>)}</nav>
+  <nav aria-label="Рабочие разделы">{accessible.map(([k,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'home':key)?'page':undefined}><Icon name={k}/><span>{label}</span></a>)}</nav>
   <footer>Калининградская область</footer></aside>
-  <div className="shell" data-role={role()}><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}>☰</button><div className="breadcrumb">Рабочая панель <span>/</span> {title}</div><span className="demo">Данные для демо</span>
-  <Notifications cases={cases}/><span className="role">{accounts[role()]}</span><button className="logout" onClick={logout}>Выйти</button></header>
-  <main><div id="view">{visits.some(c=>key!=='problem'||c.id!==id)&&<section aria-label="Уведомления о проверках"><h2>Выездные проверки</h2>{visits.filter(c=>key!=='problem'||c.id!==id).map(c=><p key={c.id}><a href={'#problem/'+c.id}>{c.title} · ул. {c.street}, {c.house}</a> — {c.visitAt?appointmentNotice(c):'требуется назначить дату и время' }</p>)}</section>}{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем →</a></section>:<Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+initialStatus} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
+  <div className="shell" data-role={role()}><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumb">Рабочая панель <span>/</span> {title}</div><span className="demo">Данные для демо</span>
+  {theme}<Notifications cases={cases}/><span className="role">{accounts[role()]}</span><button className="logout" onClick={logout}>Выйти</button></header>
+  <main><div id="view">{visits.some(c=>key!=='problem'||c.id!==id)&&<section aria-label="Уведомления о проверках"><h2>Выездные проверки</h2>{visits.filter(c=>key!=='problem'||c.id!==id).map(c=><p key={c.id}><a href={'#problem/'+c.id}>{c.title} · ул. {c.street}, {c.house}</a> — {c.visitAt?appointmentNotice(c):'требуется назначить дату и время' }</p>)}</section>}{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем <Icon name="arrow"/></a></section>:<Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+initialStatus} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
 }
 function App(){
   const [signed,setSigned]=useState(()=>Object.keys(accounts).includes(sessionStorage.getItem(sessionKey)));
-  if(!signed)return <Login onLogin={login=>{sessionStorage.setItem(sessionKey,login);setSigned(true);}}/>;
-  return <Workspace logout={()=>{sessionStorage.removeItem(sessionKey);location.hash='';setSigned(false);document.title='Вход · ЖКХ Pulse';}}/>;
+  const [dark,setDark]=useState(()=> {
+    const saved=localStorage.getItem(themeKey);
+    return saved?saved==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+  const theme=<ThemeSwitch dark={dark} onToggle={()=>setDark(value=>!value)}/>;
+  React.useLayoutEffect(()=>{
+    document.documentElement.dataset.theme=dark?'dark':'light';
+    localStorage.setItem(themeKey,dark?'dark':'light');
+  },[dark]);
+  if(!signed)return <Login theme={theme} onLogin={login=>{sessionStorage.setItem(sessionKey,login);setSigned(true);}}/>;
+  return <Workspace theme={theme} logout={()=>{sessionStorage.removeItem(sessionKey);location.hash='';setSigned(false);document.title='Вход · ЖКХ Pulse';}}/>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

@@ -1,3 +1,4 @@
+import {Icon} from './Icon.jsx';
 import React, {useEffect, useId, useRef, useState} from 'react';
 
 export function FilterPicker({label, options, value, onChange}) {
@@ -34,7 +35,7 @@ export function FilterPicker({label, options, value, onChange}) {
   return <div className="category" ref={root} onKeyDown={navigate}
     onBlur={e=>{if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);}}>
     <button type="button" className="picker" ref={trigger} aria-haspopup="listbox" aria-label={label+' · '+selected}
-      aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>setOpen(!open)}>{selected}<span aria-hidden="true">⌄</span></button>
+      aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>setOpen(!open)}><span>{selected}</span><Icon name="down"/></button>
     {open && <div className="choices" id={id} role="listbox" aria-label={label}>
       {options.map(([key,text])=><button type="button" role="option" tabIndex={-1} aria-selected={value===key} key={key}
         onClick={()=>{onChange(key);close();}}>{text}{value===key && <span aria-hidden="true"> ✓</span>}</button>)}

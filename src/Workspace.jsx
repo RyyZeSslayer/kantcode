@@ -1,3 +1,4 @@
+import {Icon} from './Icon.jsx';
 import {AddressSearch} from './AddressSearch.jsx';
 import {RegisterAppeal} from './ServicePlan.jsx';
 import {Problems} from './Problems.jsx';
@@ -14,7 +15,7 @@ export function Overview({initialStatus,initialSlide=0}) {
   const allDeadlines=cases.filter(p=>p.deadline && recentProblem(p)).sort(byDeadline);
   const deadlines=expanded?allDeadlines:allDeadlines.slice(0,10);
   return <><Heading title="Главная" sub={cases.length+' проблем · '+cases.reduce((n,p)=>n+p.messages.length,0)+' обращений · домов: '+new Set(cases.map(address)).size}/>
-  <section className="dashboard"><div className="dashboard-controls"><div role="group" aria-label="Страницы дашборда">{panels.map((label,i)=><button type="button" aria-pressed={slide===i} key={label} onClick={()=>setSlide(i)}>{label}</button>)}</div><div><button type="button" aria-label="Предыдущая страница дашборда" onClick={()=>setSlide(1-slide)}>‹</button><button type="button" aria-label="Следующая страница дашборда" onClick={()=>setSlide(1-slide)}>›</button></div></div>
+  <section className="dashboard"><div className="dashboard-controls"><div role="group" aria-label="Страницы дашборда">{panels.map((label,i)=><button type="button" aria-pressed={slide===i} key={label} onClick={()=>setSlide(i)}>{label}</button>)}</div><div><button type="button" aria-label="Предыдущая страница дашборда" onClick={()=>setSlide(1-slide)}><Icon name="left"/></button><button type="button" aria-label="Следующая страница дашборда" onClick={()=>setSlide(1-slide)}><Icon name="right"/></button></div></div>
   {slide===0?<Metrics items={[
     ['В ожидании',cases.filter(p=>p.status==='pending').length,'УК ещё не приняла задачу','home?status=pending'],
     ['В работе',working.length,'Задачи, принятые УК','home?status=work'],

@@ -1,3 +1,4 @@
+import {Icon} from './Icon.jsx';
 import {focusProblemAction} from './ui.jsx';
 import {nextStep} from './serviceTimes.js';
 import React,{useEffect,useRef,useState} from 'react';
@@ -34,7 +35,7 @@ export function Notifications({cases}){
   return <div ref={root} className="bell" onKeyDown={e=>{
     if(e.key==='Escape'&&open){setOpen(false);trigger.current.focus();}
   }}>
-    <button ref={trigger} className="bell-button" type="button" aria-expanded={open} aria-controls="notifications" aria-label={'Уведомления: '+items.length} onClick={()=>setOpen(value=>!value)}><span aria-hidden="true">🔔</span> {items.length}</button>
+    <button ref={trigger} className="bell-button" type="button" aria-expanded={open} aria-controls="notifications" aria-label={'Уведомления: '+items.length} onClick={()=>setOpen(value=>!value)}><Icon name="bell"/><span>{items.length}</span></button>
     {open&&<div id="notifications" className="bell-list"><strong>Уведомления</strong>{items.map(({p,level})=><a key={p.id} href={'#problem/'+p.id+'?action=work'} onClick={select}>
       <b>{p.status==='pending'&&level!=='pending'?'Новая проблема · ':''}{deadlineLabels[level]}</b><span>{p.title} · {address(p)}</span>{p.steps&&<small>{p.missedDeadline?p.reason:nextStep(p)?.label}</small>}</a>)}{!items.length&&<p>Новых проблем и предупреждений о сроках нет.</p>}</div>}
   </div>;
