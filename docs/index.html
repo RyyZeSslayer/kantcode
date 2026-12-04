@@ -154,6 +154,61 @@
  .mrk nav button,.mrk main .mrk-actions > button,
  .mrk main :is(input,select,textarea),.mrk main .mrk-row {transition:none;}
 }
+
+/* Dark mode only: replace red accents with blue. Light mode stays unchanged. */
+:root[data-theme="dark"] .shell.mrk {
+ --canvas:#111318; --surface:#20242c; --ink:#f4f7ff;
+ --muted:#b8c2d4; --line:#384150; --soft:#29303d;
+ --teal:#4b87ff; --focus:#5b8cff; --selected:#1f315f;
+ --on-selected:#dbe7ff; --accent-fill:#2f6bff;
+ --accent-hover:#4f83ff; --on-accent:#ffffff;
+ background:#111318;
+}
+:root[data-theme="dark"] .shell.mrk > header {
+ background:#151a24; border-bottom-color:#2f6bff;
+}
+:root[data-theme="dark"] .mrk .brand-mark {
+ background:#2f6bff; color:#ffffff;
+}
+:root[data-theme="dark"] .mrk nav {
+ background:#202531; border-color:#37465c;
+}
+:root[data-theme="dark"] .mrk nav button[aria-current] {
+ background:#2f6bff; border-color:#2f6bff; color:#ffffff;
+}
+:root[data-theme="dark"] .mrk nav button:not([aria-current]):hover {
+ background:#2b354a; border-color:#5b8cff; color:#ffffff;
+}
+:root[data-theme="dark"] .mrk-tools > button,
+:root[data-theme="dark"] .mrk-tools select,
+:root[data-theme="dark"] .mrk-tools .theme-switch {
+ background:#232a36; border-color:#3b4960;
+}
+:root[data-theme="dark"] .mrk-tools > button:hover,
+:root[data-theme="dark"] .mrk-tools select:hover {
+ background:#303b50; border-color:#5b8cff;
+}
+:root[data-theme="dark"] .mrk-tools .theme-switch button[aria-pressed="true"] {
+ background:#2f6bff; color:#ffffff;
+}
+:root[data-theme="dark"] .mrk main section,
+:root[data-theme="dark"] .mrk-panel {
+ background:linear-gradient(150deg,#252c38,#20242c 55%);
+ border-color:#384150;
+}
+:root[data-theme="dark"] .mrk main .mrk-alerts button {
+ border-left-color:#2f6bff;
+}
+:root[data-theme="dark"] .mrk main .mrk-alerts button:hover {
+ border-color:#2f6bff;
+}
+:root[data-theme="dark"] .mrk .mrk-warning,
+:root[data-theme="dark"] .mrk .mrk-flag {
+ border-inline-start-color:#2f6bff!important;
+}
+:root[data-theme="dark"] .mrk main :is(input,select,textarea):focus {
+ border-color:#5b8cff; box-shadow:0 0 0 3px #2f6bff20;
+}
 </style>
 </head><body style="margin:0"><div id="root"></div><script type="module">function demoStorage(name) {
   try {
