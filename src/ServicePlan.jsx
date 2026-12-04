@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {profiles,localInput,classify} from './serviceTimes.js';
+import {profiles,localInput,classify,nextStep} from './serviceTimes.js';
 import {state,role,activeProblem,save,configurePlan,completeStep,formatDate,logEvent,updateDeadlines,importRecords} from './model.js';
 import {Panel} from './ui.jsx';
 
@@ -66,15 +66,27 @@ export function ServicePlan({p}){
       save();updateDeadlines();setError('');
     }catch(err){setError(err.message);}
   }
-  if(!p.steps&&!editable)return null;
+  const settings=<form onSubmit={configure}><PlanFields initial={p.profile||classify({title:p.title,text:p.messages[0]?.text||''})} start={p.registeredAt||state.clock} options={p.planOptions}/><button className="secondary">Сохранить этапы</button></form>;
+  if(!p.steps){
+    if(!editable||p.status==='pending')return null;
+    return <details className="register"><summary>Настроить этапы и сроки</summary>{settings}{error&&<p role="alert">{error}</p>}</details>;
+  }
+  const step=p.profile==='bill'&&!p.steps[0]?.done?p.steps[0]:nextStep(p);
   const source=sources[({lift:'lift',roof:'repairs',drain:'repairs',quality:'utilities',bill:'utilities'})[p.profile]||'standard'];
-  return <Panel title="Этапы обработки" sub={profiles[p.profile]||'Для ранее созданной карточки можно уточнить вид и фактическое время регистрации.'}>
-    {p.steps&&<><p>{timingHints[p.profile]}</p><p>Зарегистрировано {formatDate(p.registeredAt,true)} · <a href={source[1]} target="_blank" rel="noreferrer">{source[0]}</a></p>
-      {p.profile==='accident'&&!p.planOptions?.agreed&&<p>Уточните допустимый перерыв подачи по виду услуги и условиям дома, затем зафиксируйте срок восстановления.</p>}
-      {p.steps.map((s,i)=><div className="service-step" key={i}><strong>{s.label}</strong><p>{s.done?'Выполнено '+formatDate(s.done,true)+' · '+s.result:s.due?'Срок '+formatDate(s.due,true):'Срок требует уточнения'}{s.flagged?' · Срок нарушен':''}</p>
-      {editable&&!s.done&&!(p.profile==='bill'&&i===1&&!p.steps[0].done)&&<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);completeStep(p,s,String(f.get('result')));}}><label>Результат действия<input name="result" required maxLength={1000} pattern=".*\S.*"/></label><button className="secondary">Отметить выполнение</button></form>}
-      {editable&&!s.done&&!s.due&&!(p.profile==='bill'&&i===1&&!p.steps[0].done)&&<form onSubmit={e=>{e.preventDefault();const due=toISO(new FormData(e.currentTarget).get('due'));if(Date.parse(due)<Date.parse(p.registeredAt)){setError('Срок должен быть не раньше регистрации.');return;}setError('');s.due=due;logEvent(p,'Срок этапа',s.label+' · '+formatDate(due,true));save();updateDeadlines();}}><label>Уточнённый срок (Калининград)<input type="datetime-local" name="due" required/></label><button className="secondary">Зафиксировать срок</button></form>}</div>)}
-      {!p.steps.some(s=>!s.done)&&activeProblem(p)&&<p>Следующий шаг — оформить отчёт о выполнении.</p>}</>}
-    {editable&&!p.steps?.some(s=>s.done||s.flagged)&&<details><summary>{p.steps?'Уточнить маршрут':'Назначить этапы'}</summary><form onSubmit={configure}><PlanFields initial={p.profile||classify({title:p.title,text:p.messages[0]?.text||''})} start={p.registeredAt||state.clock} options={p.planOptions}/><button className="btn">Сохранить этапы</button></form></details>}
-    {error&&<p role="alert">{error}</p>}</Panel>;
+  return <Panel title="Этапы обработки">
+    {step?<><h3>{step.label}</h3><p>{step.due?'Срок · '+formatDate(step.due,true):'Срок требует уточнения'}</p>
+      {editable&&<button className="btn" onClick={()=>completeStep(p,step,'Выполнение подтверждено УК')}>Отметить выполнение</button>}
+      {editable&&!step.due&&<details><summary>Указать срок</summary><form onSubmit={e=>{
+        e.preventDefault();const due=toISO(new FormData(e.currentTarget).get('due'));
+        if(Date.parse(due)<Date.parse(p.registeredAt)){setError('Срок должен быть не раньше регистрации.');return;}
+        setError('');step.due=due;logEvent(p,'Срок этапа',step.label+' · '+formatDate(due,true));save();updateDeadlines();
+      }}><label>Срок (Калининград)<input type="datetime-local" name="due" required/></label><button className="secondary">Сохранить срок</button></form></details>}
+    </>:<p>Все этапы выполнены.</p>}
+    <details><summary>Все этапы и сроки</summary>
+      {p.steps.map((s,i)=><div className="service-step" key={i}><strong>{s.label}</strong><p>{s.done?'Выполнено '+formatDate(s.done,true)+' · '+s.result:s.due?'Срок '+formatDate(s.due,true):'Срок требует уточнения'}{s.flagged?' · Срок нарушен':''}</p></div>)}
+      <p>{timingHints[p.profile]}</p><p>Зарегистрировано {formatDate(p.registeredAt,true)} · <a href={source[1]} target="_blank" rel="noreferrer">{source[0]}</a></p>
+      {editable&&!p.steps.some(s=>s.done||s.flagged)&&<details><summary>Изменить этапы и сроки</summary>{settings}</details>}
+    </details>
+    {error&&<p role="alert">{error}</p>}
+  </Panel>;
 }
