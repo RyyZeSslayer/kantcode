@@ -11,32 +11,19 @@ const dayLabel=new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeZone:'UTC'}
 const timeLabel=new Intl.DateTimeFormat('ru-RU',{timeZone:region,hour:'2-digit',minute:'2-digit'});
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 
-export function VisitCalendar({demo=true}){
-  const today=localDay.format(demo?new Date(state.clock):new Date());
-  const [month,setMonth]=useState(today.slice(0,7));
-  const [selected,setSelected]=useState('');
+export function MonthGrid({today,month,setMonth,selected,onSelect,visits=[],minDay}){
   const first=new Date(month+'-01T00:00:00Z');
   const start=(first.getUTCDay()+6)%7;
   const last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
-  const problems=demo?visibleProblems():[];
-  const unscheduled=problems.filter(p=>inspectorQueueOf(p)==='schedule').sort(byCasePriority);
-  const visits=problems.filter(p=>p.visitAt&&inspectorQueueOf(p)==='work')
-    .map(p=>({p,day:localDay.format(new Date(p.visitAt))}))
-    .filter(({day})=>day.startsWith(month))
-    .sort((a,b)=>byCasePriority(a.p,b.p)||Date.parse(a.p.visitAt)-Date.parse(b.p.visitAt));
-  const selectedVisits=selected?visits.filter(v=>v.day===selected):visits;
-
   function moveMonth(delta){
     const target=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+delta,1));
     setMonth(target.toISOString().slice(0,7));
-    setSelected('');
+    onSelect('');
   }
 
-  return <><Heading title="Календарь выездов" sub="Время Калининграда"/>
-    <div className="columns side-first">
-      <section>
+  return <>
         <div className="calendar-toolbar">
-          <button type="button" className="secondary" aria-label="Предыдущий месяц" onClick={()=>moveMonth(-1)}><Icon name="left"/></button>
+          <button type="button" className="secondary" disabled={minDay&&month<=minDay.slice(0,7)} aria-label="Предыдущий месяц" onClick={()=>moveMonth(-1)}><Icon name="left"/></button>
           <h2>{monthLabel.format(first)}</h2>
           <button type="button" className="secondary" aria-label="Следующий месяц" onClick={()=>moveMonth(1)}><Icon name="right"/></button>
         </div>
@@ -52,11 +39,30 @@ export function VisitCalendar({demo=true}){
             return <button type="button" key={day} data-priority={level}
               aria-label={label+(count?' · выездов: '+count+' · '+casePriorities[level].label:'')}
               aria-current={day===today?'date':undefined} aria-pressed={day===selected}
-              onClick={()=>setSelected(day===selected?'':day)}>
+              disabled={minDay&&day<minDay} onClick={()=>onSelect(day===selected?'':day)}>
               {i+1}{count>0&&<small aria-hidden="true">{count}</small>}
             </button>;
           })}
         </div>
+  </>;
+}
+
+export function VisitCalendar({demo=true}){
+  const today=localDay.format(demo?new Date(state.clock):new Date());
+  const [month,setMonth]=useState(today.slice(0,7));
+  const [selected,setSelected]=useState('');
+  const problems=demo?visibleProblems():[];
+  const unscheduled=problems.filter(p=>inspectorQueueOf(p)==='schedule').sort(byCasePriority);
+  const visits=problems.filter(p=>p.visitAt&&inspectorQueueOf(p)==='work')
+    .map(p=>({p,day:localDay.format(new Date(p.visitAt))}))
+    .filter(({day})=>day.startsWith(month))
+    .sort((a,b)=>byCasePriority(a.p,b.p)||Date.parse(a.p.visitAt)-Date.parse(b.p.visitAt));
+  const selectedVisits=selected?visits.filter(v=>v.day===selected):visits;
+
+  return <><Heading title="Календарь выездов" sub="Время Калининграда"/>
+    <div className="columns side-first">
+      <section>
+        <MonthGrid {...{today,month,setMonth,selected,visits}} onSelect={setSelected}/>
         <ul className="calendar-legend" aria-label="Приоритеты выездов">
           {Object.entries(casePriorities).map(([level,{label,tone}])=><li key={level}><span className={'badge '+tone}>{label}</span></li>)}
         </ul>

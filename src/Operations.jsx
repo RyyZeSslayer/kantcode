@@ -1,7 +1,8 @@
 import {mediaStore,Attachment} from './WorkReport.jsx';
+import {MonthGrid} from './Calendar.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
-import {state,activeProblem,isInspector,visibleProblems,organization,address,save,formatDate,logEvent} from './model.js';
+import {state,activeProblem,isInspector,visibleProblems,organization,address,appointmentNotice,updateDeadlines,save,formatDate,logEvent} from './model.js';
 import {Heading,Panel,Table} from './ui.jsx';
 
 function messageTemplate(p){
@@ -29,6 +30,32 @@ export function QuickMessage({p}){
     <a href={'#letters/'+p.id}>Изменить текст или добавить файлы</a>
     {feedback&&<p role="status">{feedback}</p>}
   </div>;
+}
+
+function LetterVisit({p}){
+  const [error,setError]=useState('');
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kaliningrad'}).format(new Date(state.clock));
+  const [month,setMonth]=useState(today.slice(0,7));
+  const [day,setDay]=useState('');
+  if(!isInspector()||p.status!=='review')return null;
+  function schedule(event){
+    event.preventDefault();
+    updateDeadlines();
+    const time=Date.parse(day+'T'+event.currentTarget.elements.time.value+'+02:00');
+    if(!Number.isFinite(time)||time<=Date.parse(state.clock)){
+      setError('Выберите будущее время по часам демостенда.');return;
+    }
+    if(p.visitAt||p.status!=='review')return;
+    p.visitPlannedAt ||= state.clock;
+    p.visitAt=new Date(time).toISOString();
+    logEvent(p,'Назначение выезда',appointmentNotice(p),'Инспектор');
+    setError('');save();
+  }
+  return <div><h3>Выезд к УК</h3>{p.visitAt?<p role="status">{appointmentNotice(p)}</p>:
+    <form onSubmit={schedule}><MonthGrid {...{today,month,setMonth}} selected={day} onSelect={setDay} minDay={today}/>
+      <label>Время (Калининград)<input name="time" type="text" placeholder="ЧЧ:ММ" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxLength={5} required/></label>
+      <button className="btn" disabled={!day}>Назначить выезд</button>{error&&<p role="alert">{error}</p>}</form>}
+    <p><a href="#calendar">Календарь выездов</a></p></div>;
 }
 
 export function Letters({p}){
@@ -66,7 +93,7 @@ export function Letters({p}){
   return <><Heading title="Предпросмотр письма" sub={'Материалы по карточке '+p.id}/><div className="columns side-first"><Panel title="Адрес и получатель">
     <div className="field">Улица<FilterPicker label="Улица" value={p.street} options={[...new Set(cases.map(c=>c.street))].map(s=>[s,'ул. '+s])} onChange={v=>open(cases.find(c=>c.street===v))}/></div>
     <div className="field">Дом<FilterPicker label="Дом" value={p.house} options={[...new Set(nearby.map(c=>c.house))].map(h=>[h,h])} onChange={v=>open(nearby.find(c=>c.house===v))}/></div>
-    <div className="field">Проблема<FilterPicker label="Проблема" value={p.id} options={nearby.filter(c=>c.house===p.house).map(c=>[c.id,c.title])} onChange={v=>open(nearby.find(c=>c.id===v))}/></div><p>Получатель</p><strong>{recipient}</strong></Panel>
+    <div className="field">Проблема<FilterPicker label="Проблема" value={p.id} options={nearby.filter(c=>c.house===p.house).map(c=>[c.id,c.title])} onChange={v=>open(nearby.find(c=>c.id===v))}/></div><p>Получатель</p><strong>{recipient}</strong><LetterVisit key={p.id} p={p}/></Panel>
     <Panel title="Запрос о проверке" sub="Черновик по выбранному дому"><form onSubmit={submit}><p><b>{p.title} · {address(p)}</b></p><label>Текст письма<textarea required rows={8} value={body} onChange={e=>{setBody(e.target.value);setFeedback('');}}/></label><label>Вложения<input type="file" name="files" multiple/></label>{savedFiles.map(f=><p key={f.key}>{f.name} <button type="button" onClick={()=>setSavedFiles(savedFiles.filter(x=>x.key!==f.key))}>Убрать</button></p>)}<div className="actions"><button className="secondary" disabled={busy} value="draft">Сохранить черновик</button><button className="btn" disabled={busy} value="send">Отправить в УК</button></div><p role="status">{feedback}</p></form></Panel></div>
     <Mailbox outgoing/></>;
 }
