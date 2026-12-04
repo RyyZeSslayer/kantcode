@@ -11,6 +11,16 @@ const templates=[
   ['Ремонт оборудования','Выполнен ремонт оборудования. После ремонта проведена проверка работоспособности.'],
   ['Проверка результата','Управляющая компания сообщает о выполнении работ и направляет заявку на подтверждение фактического устранения проблемы.']
 ];
+const inspectionTemplates={
+  open:[
+    ['Нарушение сохраняется','При осмотре установлено, что нарушение сохраняется. Требуется устранение и повторная проверка.'],
+    ['Устранено частично','При осмотре подтверждено частичное устранение нарушения. Оставшиеся недостатки требуют устранения.']
+  ],
+  fixed:[
+    ['Работы выполнены','При осмотре подтверждено, что работы выполнены и нарушение устранено.'],
+    ['Работоспособность восстановлена','При проверке на месте подтверждено, что работоспособность восстановлена. Нарушение устранено.']
+  ]
+};
 export function Attachment({file,local=false}){
   const [url,setUrl]=useState('');
   useEffect(()=>{
@@ -37,8 +47,16 @@ export function FilePreviews({files}){
   return <div className="media-grid">{files.filter(f=>/^(image|video)\//.test(f.type)).map((file,i)=><Attachment key={i+file.name} file={file} local/>)}</div>;
 }
 function Inspection({p}){
-  const [outcome,setOutcome]=useState(''),[notes,setNotes]=useState('');
+  const [outcome,setOutcome]=useState(''),[drafts,setDrafts]=useState({});
   const [error,setError]=useState('');
+  const notes=drafts[outcome]||'';
+  const choices=inspectionTemplates[outcome]||[];
+  const [firstParagraph,...details]=notes.split('\n\n');
+  const customNotes=choices.some(([,text])=>firstParagraph===text)?details.join('\n\n'):notes;
+  const withTemplate=text=>[text,customNotes].filter(part=>part.trim()).join('\n\n');
+  function setNotes(value){
+    setDrafts(previous=>({...previous,[outcome]:value}));
+  }
   function record(e){
     e.preventDefault();
     if(!isInspector()||p.status!=='review'||!p.visitPlannedAt||!notes.trim()||!['fixed','open'].includes(outcome))return;
@@ -60,7 +78,7 @@ function Inspection({p}){
       p.deadline=null;
     }
     logEvent(p,fixed?'Подтверждение':'Результат выезда',fixed?'Инспектор подтвердил устранение при выезде и закрыл задачу':'После выезда проблема остаётся в надзоре','Инспектор');
-    setOutcome('');setNotes('');save();
+    setOutcome('');setDrafts({});save();
   }
   return <div><h3>{visitTypes[p.visitKind]?.label||'Выездная проверка'}</h3>
     {p.inspections?.map((v,i)=><article key={i}><strong>{formatDate(v.time,true)} · {v.fixed?'Устранение подтверждено':'Проблема сохраняется'}</strong><p>{v.notes}</p><a href={'#letters/'+p.id+'?inspection='+i}>{v.fixed?'Шаблон письма об устранении':'Шаблон письма о сохранившейся проблеме'}</a></article>)}
@@ -71,7 +89,12 @@ function Inspection({p}){
     {error&&<p role="alert">{error}</p>}
     {isInspector()&&p.status==='review'&&p.visitAt&&<form onSubmit={record}>
       <fieldset><legend>Итог осмотра на месте</legend>{[['open','Проблема сохраняется'],['fixed','Устранение подтверждено']].map(([value,label])=><label key={value} style={{display:'flex',alignItems:'center'}}><input type="radio" name="inspection" style={{width:'auto'}} required checked={outcome===value} onChange={()=>setOutcome(value)}/>{label}</label>)}</fieldset>
-      <label>Результат выездной проверки<textarea required maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
+      {choices.length>0&&<div className="actions" role="group" aria-label="Шаблоны результата выезда">
+        {choices.map(([label,text])=><button type="button" className="secondary" key={label}
+          disabled={withTemplate(text).length>2000}
+          onClick={()=>setNotes(withTemplate(text))}>{label}</button>)}
+      </div>}
+      <label>Результат выездной проверки<textarea required maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Опишите, что установили на месте"/></label>
       <button className="btn" disabled={!outcome||!notes.trim()}>{outcome==='fixed'?'Зафиксировать результат и закрыть задачу':'Сохранить результат выезда'}</button>
     </form>}</div>;
 }
