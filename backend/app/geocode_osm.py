@@ -1,12 +1,15 @@
 """Local OSM geocoding for the existing systemic_buildings table.
 Run from backend: python -m app.geocode_osm --pbf data/kaliningrad.osm.pbf
 No external requests, no GigaChat, no schema changes.
+Low-memory path: three streaming scans and sparse reference sets.
+Version: osm-geocode-v3.0
 """
 import argparse
 import csv
 import math
 import re
 import sys
+import time
 import unicodedata
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -169,6 +172,89 @@ class Candidate:
     ref: str
 
 
+def stream_osm(pbf, mode, callback, tagged=False):
+    """Push-based reader; cap libosmium queues before importing the library.
+
+    No BackReferenceWriter, IdTracker, native dense ID filter or area cache.
+    Membership checks are performed in Python sparse sets.
+    """
+    import os
+    os.environ.update({
+        'OSMIUM_POOL_THREADS': '1',
+        'OSMIUM_USE_POOL_THREADS_FOR_PBF_PARSING': 'false',
+        'OSMIUM_MAX_INPUT_QUEUE_SIZE': '2',
+        'OSMIUM_MAX_OSMDATA_QUEUE_SIZE': '2',
+        'OSMIUM_MAX_WORK_QUEUE_SIZE': '2',
+        'OSMIUM_MAX_OUTPUT_QUEUE_SIZE': '2',
+    })
+    import osmium
+
+    class Reader(osmium.SimpleHandler):
+        def node(self, obj):
+            if mode != 'way':
+                callback(obj, 'n')
+
+        def way(self, obj):
+            if mode != 'node':
+                callback(obj, 'w')
+
+        def relation(self, obj):
+            if mode == 'all':
+                callback(obj, 'r')
+
+    entities = {'all': osmium.osm.NODE | osmium.osm.WAY | osmium.osm.RELATION,
+                'way': osmium.osm.WAY, 'node': osmium.osm.NODE}[mode]
+    filters = [osmium.filter.KeyFilter('addr:housenumber', 'boundary', 'place')] if tagged else []
+    with osmium.io.Reader(str(pbf), entities) as reader:
+        osmium.apply(reader, *filters, Reader())
+
+
+def relation_polygon(outer_lines, inner_lines):
+    """Assemble complete outer/inner rings without guessing missing segments.
+
+    GEOS merges boundary fragments by endpoints. Holes are assigned to the
+    smallest containing outer ring. Incomplete or invalid geometries are skipped.
+    """
+    from shapely.geometry import LineString, MultiLineString, Polygon, MultiPolygon
+    from shapely.ops import linemerge
+    from shapely.errors import GEOSException
+
+    def rings(lines):
+        if not lines:
+            return []
+        # Keep already closed rings separate; merge only open fragments.
+        complete, open_lines = [], []
+        for points in lines:
+            line = LineString(points)
+            (complete if line.is_closed else open_lines).append(line)
+        if open_lines:
+            merged = linemerge(MultiLineString(open_lines))
+            complete.extend([merged] if merged.geom_type == 'LineString' else list(merged.geoms))
+        if not all(line.is_ring for line in complete):
+            return None
+        result = [Polygon(line) for line in complete]
+        if any(p.is_empty or not p.is_valid or p.area <= 0 for p in result):
+            return None
+        return result
+
+    try:
+        outers, inners = rings(outer_lines), rings(inner_lines)
+        if not outers or inners is None:
+            return None
+        holes = [[] for _ in outers]
+        for inner in inners:
+            containers = [i for i, outer in enumerate(outers) if outer.contains(inner) and outer.area > inner.area]
+            if not containers:
+                return None
+            i = min(containers, key=lambda j: outers[j].area)
+            holes[i].append(inner.exterior.coords)
+        polygons = [Polygon(outer.exterior.coords, holes[i]) for i, outer in enumerate(outers)]
+        result = polygons[0] if len(polygons) == 1 else MultiPolygon(polygons)
+        return result if result.is_valid and not result.is_empty else None
+    except (GEOSException, ValueError, TypeError):
+        return None
+
+
 class Index:
     def __init__(self, targets):
         self.wanted = {t.index_key for t in targets}
@@ -180,6 +266,7 @@ class Index:
         self.place_boundaries = defaultdict(list)
         self.code_boundaries = defaultdict(list)
         self.stats = Counter()
+        self.unresolved = set()
 
     def boundary_keys(self, tags):
         names = {norm(tags.get(k)) for k in ('name', 'name:ru', 'official_name', 'official_name:ru')} - {''}
@@ -214,8 +301,10 @@ class Index:
             self.code_boundaries[key].append(geom)
 
     def address_key(self, tags):
-        st = street(tags.get('addr:street'))
-        hn = house_number(tags.get('addr:housenumber'))
+        if not tags.get('addr:street') or not tags.get('addr:housenumber'):
+            return None
+        st = street(tags['addr:street'])
+        hn = house_number(tags['addr:housenumber'])
         if not st or not hn or (st[1], hn) not in self.wanted:
             return None
         if tags.get('addr:interpolation') or tags.get('building') in {'demolished', 'destroyed', 'construction'}:
@@ -232,50 +321,175 @@ class Index:
         self.candidates[(st[1],hn)].append(Candidate(st[0],point,geometry,settlements,tag_codes(tags),ds,ref))
         self.stats['address_objects'] += 1
 
+    def select_object(self, tags, kind):
+        """Keep exact address candidates and relevant boundary definitions only.
+
+        Untagged member ways/nodes are collected in later streaming scans.
+        Never discard same-street candidates merely because the city is missing:
+        the existing match() logic must be able to detect ambiguity.
+        """
+        if self.address_key(tags) is not None:
+            return True
+        if kind == 'n':
+            return False
+        if tags.get('boundary') != 'administrative' and tags.get('place') not in PLACE_TYPES:
+            return False
+        return any(self.boundary_keys(tags))
+
     def load(self, pbf):
-        import osmium
-        from shapely import wkb
-        from shapely.geometry import Point
-        from shapely.validation import make_valid
-        factory = osmium.geom.WKBFactory()
-        index = self
+        """Three streaming passes, no native reference or whole-region location index."""
+        from shapely.geometry import Point, Polygon
+        from shapely.errors import GEOSException
+        started = time.monotonic()
+        selected_ways, selected_relations = {}, {}
+        way_refs = set()
+        needed_nodes = set()
+        coords = {}
+        # Fail cleanly rather than allowing unexpectedly large extracts to exhaust RAM.
+        max_ways, max_refs, max_selected = 50000, 300000, 20000
+        ref_count = relation_ref_count = 0
+        seen = kept = 0
+        last_progress = started
 
-        class Reader(osmium.SimpleHandler):
-            def node(self, n):
-                if not n.tags.get('addr:street') or not n.tags.get('addr:housenumber'):
-                    return
-                tags = dict(n.tags)
-                parsed = index.address_key(tags)
-                if parsed and n.location.valid():
-                    index.add_address(tags, Point(n.location.lon,n.location.lat), None, f'n{n.id}', parsed)
+        def progress(label):
+            nonlocal last_progress
+            now = time.monotonic()
+            if now - last_progress >= 5:
+                print(f'  {label}; elapsed: {now-started:.1f}s', flush=True)
+                last_progress = now
 
-            def area(self, a):
-                if not (a.tags.get('boundary') == 'administrative' or a.tags.get('place') in PLACE_TYPES
-                        or (a.tags.get('addr:street') and a.tags.get('addr:housenumber'))):
-                    return
-                tags = dict(a.tags)
-                keys = index.boundary_keys(tags)
-                parsed = index.address_key(tags)
-                if not any(keys) and parsed is None:
-                    return
-                try:
-                    poly = wkb.loads(factory.create_multipolygon(a), hex=True)
-                    if not poly.is_valid:
-                        poly = make_valid(poly)
-                    if poly.is_empty or poly.geom_type not in {'Polygon','MultiPolygon'}:
-                        index.stats['invalid_geometry'] += 1
-                        return
-                except Exception:
-                    # Do not stop a regional scan for one malformed OSM geometry.
-                    index.stats['invalid_geometry'] += 1
-                    return
-                if any(keys):
-                    index.add_boundary(keys, poly)
-                if parsed is not None and tags.get('boundary') != 'administrative':
-                    index.add_address(tags, poly.representative_point(), poly,
-                                      ('w' if a.from_way() else 'r') + str(a.orig_id()), parsed)
+        def store_way(obj, tags):
+            nonlocal ref_count
+            refs = tuple(int(n.ref) for n in obj.nodes)
+            if obj.id in selected_ways:
+                return
+            ref_count += len(refs)
+            if len(selected_ways) >= max_ways or ref_count > max_refs:
+                raise ValueError('Low-memory geometry limit exceeded; use a narrower --as-of period/extract')
+            selected_ways[int(obj.id)] = (tags, refs)
+            needed_nodes.update(refs)
 
-        Reader().apply_file(str(pbf), locations=True)
+        def mark_invalid(tags):
+            self.stats['invalid_geometry'] += 1
+            parsed = self.address_key(tags)
+            if parsed:
+                self.unresolved.add((parsed[0][1], parsed[1]))
+
+        def select(obj, kind):
+            nonlocal seen, kept, relation_ref_count
+            seen += 1
+            tags = dict(obj.tags)
+            if self.select_object(tags, kind):
+                kept += 1
+                if kept > max_selected:
+                    raise ValueError('Low-memory selected object limit exceeded; use a narrower --as-of period/extract')
+                if kind == 'n':
+                    if obj.location.valid():
+                        self.add_address(tags, Point(obj.location.lon, obj.location.lat), None, f'n{obj.id}')
+                    else:
+                        mark_invalid(tags)
+                elif kind == 'w':
+                    store_way(obj, tags)
+                else:
+                    members = []
+                    unsupported = False
+                    for m in obj.members:
+                        role = m.role or 'outer'
+                        if role in {'outer', 'inner'}:
+                            if m.type != 'w':
+                                # Nested geometry is not silently replaced by an incomplete polygon.
+                                unsupported = True
+                            else:
+                                members.append((int(m.ref), role))
+                                way_refs.add(int(m.ref))
+                                relation_ref_count += 1
+                                if relation_ref_count > max_refs:
+                                    raise ValueError('Low-memory relation reference limit exceeded')
+                        elif m.type == 'w' and role not in {'admin_centre', 'label', 'subarea'}:
+                            unsupported = True
+                        if len(way_refs) > max_ways or len(members) > max_ways:
+                            raise ValueError('Low-memory relation member limit exceeded')
+                    selected_relations[int(obj.id)] = (tags, members, unsupported)
+            if seen % 512 == 0:
+                progress(f'scanned tagged objects: {seen:,}; selected: {kept:,}')
+
+        print('Stage 1/3: selecting relevant addresses and boundaries...', flush=True)
+        stream_osm(pbf, 'all', select, tagged=True)
+        print(f'Stage 1/3 done: {seen:,} tagged objects, {kept:,} selected.', flush=True)
+
+        # All geometry references are stored in sparse Python sets, proportional
+        # to selected objects, not the largest OSM identifier.
+        remaining_ways = way_refs - selected_ways.keys()
+        total_ways = len(remaining_ways)
+        scanned_ways = 0
+        print(f'Stage 2/3: collecting {total_ways:,} referenced ways...', flush=True)
+        def collect_way(obj, kind):
+            nonlocal scanned_ways
+            scanned_ways += 1
+            if obj.id in remaining_ways:
+                store_way(obj, {})
+                remaining_ways.remove(obj.id)
+            if scanned_ways % 4096 == 0:
+                progress(f'ways scanned: {scanned_ways:,}; found: {total_ways-len(remaining_ways):,}/{total_ways:,}')
+        if remaining_ways:
+            stream_osm(pbf, 'way', collect_way)
+        print(f'Stage 2/3 done: {len(selected_ways):,} stored ways; {len(remaining_ways):,} missing; {len(needed_nodes):,} required nodes.', flush=True)
+
+        total_nodes = len(needed_nodes)
+        scanned_nodes = 0
+        print(f'Stage 3/3: collecting {total_nodes:,} referenced node coordinates...', flush=True)
+        def collect_node(obj, kind):
+            nonlocal scanned_nodes
+            scanned_nodes += 1
+            if obj.id in needed_nodes and obj.location.valid():
+                coords[int(obj.id)] = (obj.location.lon, obj.location.lat)
+                needed_nodes.remove(obj.id)
+            if scanned_nodes % 16384 == 0:
+                progress(f'nodes scanned: {scanned_nodes:,}; found: {len(coords):,}/{total_nodes:,}')
+        if needed_nodes:
+            stream_osm(pbf, 'node', collect_node)
+        print(f'  coordinates collected: {len(coords):,}/{total_nodes:,}; building geometry...', flush=True)
+
+        def way_line(way_id):
+            item = selected_ways.get(way_id)
+            if item is None:
+                return None
+            refs = item[1]
+            if len(refs) < 2 or any(n not in coords for n in refs):
+                return None
+            return [coords[n] for n in refs]
+
+        def publish(tags, poly, ref):
+            if poly is None or poly.is_empty or not poly.is_valid or poly.geom_type not in {'Polygon','MultiPolygon'}:
+                mark_invalid(tags)
+                return
+            keys = self.boundary_keys(tags)
+            if any(keys):
+                self.add_boundary(keys, poly)
+            if self.address_key(tags) is not None and tags.get('boundary') != 'administrative':
+                self.add_address(tags, poly.representative_point(), poly, ref)
+
+        for wid, (tags, refs) in selected_ways.items():
+            if not tags:
+                continue
+            line = way_line(wid)
+            try:
+                poly = Polygon(line) if line and len(line) >= 4 and refs[0] == refs[-1] else None
+            except (GEOSException, ValueError, TypeError):
+                poly = None
+            publish(tags, poly, f'w{wid}')
+        for rid, (tags, members, unsupported) in selected_relations.items():
+            outer, inner = [], []
+            if not unsupported:
+                for wid, role in members:
+                    line = way_line(wid)
+                    if line is None:
+                        unsupported = True
+                        break
+                    (outer if role == 'outer' else inner).append(line)
+            poly = None if unsupported else relation_polygon(outer, inner)
+            publish(tags, poly, f'r{rid}')
+        print(f'Stage 3/3 done: total elapsed {time.monotonic()-started:.1f}s', flush=True)
 
     @staticmethod
     def inside(polygons, point):
@@ -312,6 +526,8 @@ class Index:
     def match(self, target, strict_locality=False):
         if strict_locality and not (target.settlement or target.settlement_code):
             return None, 'settlement_required', 0
+        if target.index_key in self.unresolved:
+            return None, 'incomplete_osm_geometry', 0
         pool = self.candidates.get(target.index_key, [])
         if not pool:
             return None, 'not_in_osm', 0
@@ -390,6 +606,7 @@ def save_points(records):
 
 
 def run(args):
+    print('Local OSM geocoder: osm-geocode-v3.0 (low RAM)', flush=True)
     pbf = Path(args.pbf)
     if not pbf.is_file() or pbf.stat().st_size == 0:
         raise ValueError(f'OSM file not found or empty: {pbf}')
@@ -454,6 +671,9 @@ def main():
         p.error('--all and --as-of cannot be combined')
     try:
         return run(args)
+    except KeyboardInterrupt:
+        print('OSM geocoding interrupted by user.', file=sys.stderr)
+        return 130
     except ImportError as exc:
         print(f'Missing dependency: {exc}; install osmium and shapely into backend .venv',file=sys.stderr)
     except ValueError as exc:

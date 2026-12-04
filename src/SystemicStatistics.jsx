@@ -1,13 +1,9 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import {Heading, Panel} from './ui.jsx';
 import './systemic.css';
 
 // Vite: set VITE_SYSTEMIC_API_URL to the full backend /api prefix if needed.
 const API = (import.meta.env.VITE_SYSTEMIC_API_URL || (import.meta.env.DEV ? 'http://94.232.42.161:8000/api' : '/api')).replace(/\/+$/, '');
-const TILE_URL = import.meta.env.VITE_SYSTEMIC_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const TILE_ATTRIBUTION = import.meta.env.VITE_SYSTEMIC_TILE_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const RISK = {high:'Высокий', warning:'Предупреждение', low:'Низкий'};
 const MAP_COLORS = {high:'#c73737', warning:'#d99116', low:'#347c8d'};
 const STATUS = {unknown:'Нет данных о сроке', active:'Открыто', overdue:'Просрочен ответ', closed:'Закрыто'};
@@ -15,17 +11,18 @@ const PAGE_SIZE = 15;
 const num = n => n == null ? '—' : Number(n).toLocaleString('ru-RU', {maximumFractionDigits:2});
 const day = d => d ? String(d).slice(0,10).split('-').reverse().join('.') : '—';
 const norm = v => String(v ?? '').trim().toLocaleLowerCase('ru-RU').replaceAll('ё','е');
-const fullAddress = h => [h.municipality,h.address].filter(Boolean).join(', ');
+const fullAddress = h => [municipalityLabel(h.municipality),h.address].filter(Boolean).join(', ');
 
-async function getJSON(path, token, signal) {
+async function getJSON(path, token, signal, method='GET') {
   const headers = token ? {Authorization:`Bearer ${token}`} : {};
-  const response = await fetch(API+path, {headers, signal, cache:'no-store'});
+  const response = await fetch(API+path, {method, headers, signal, cache:'no-store'});
   let body;
   try { body = await response.json(); } catch { body = null; }
   if (!response.ok) {
     const detail = typeof body?.detail === 'string' ? body.detail : '';
     const messages = {401:'Требуется токен доступа к аналитике.', 403:'Доступ закрыт. Проверьте настройки доступа и разрешение на показ адресов.', 409:'Анализ ещё не выполнен. Запустите python -m app.systemic на сервере.', 503:'База аналитики недоступна. Проверьте миграцию и настройки MySQL.'};
-    const error = new Error([messages[response.status] || `Ошибка HTTP ${response.status}`, detail].filter(Boolean).join(' '));
+    const isMap=path.includes('/map/config')||path.endsWith('/geocode');
+    const error = new Error(isMap&&detail ? detail : [messages[response.status] || `Ошибка HTTP ${response.status}`, detail].filter(Boolean).join(' '));
     error.status = response.status;
     throw error;
   }
@@ -55,43 +52,150 @@ function Pager({page,total,size,onChange}) {
   </div>;
 }
 
-function HouseMap({houses,onSelect}) {
-  const el=useRef(null), map=useRef(null), layer=useRef(null);
-  const points=useMemo(()=>houses.filter(h=>h.latitude!=null && h.longitude!=null && Number.isFinite(h.latitude) && Number.isFinite(h.longitude) && Math.abs(h.latitude)<=90 && Math.abs(h.longitude)<=180),[houses]);
-  const hasPoints=points.length>0;
+// Both keys are configured on the backend. Only the public JS key is sent to the browser.
+// HTTP geocoding runs on FastAPI; results live in memory for the map only.
+const REGION_BOUNDS = [[54.2, 19.5], [55.35, 22.95]];
+const REGION_CENTER = [54.71, 20.51];
+const MAX_LOOKUPS = 100;
+const DISTRICTS = {
+  '27503000':'Багратионовский','27506000':'Гвардейский','27507000':'Гурьевский',
+  '27510000':'Зеленоградский','27513000':'Краснознаменский','27514000':'Неманский',
+  '27515000':'Нестеровский','27516000':'Озёрский','27518000':'Полесский',
+  '27519000':'Правдинский','27527000':'Славский','27539000':'Черняховский',
+  '27701000':'Калининград','27705000':'Балтийский','27709000':'Гусевский',
+  '27711000':'Ладушкинский','27712000':'Мамоновский','27717000':'Пионерский',
+  '27725000':'Светловский','27730000':'Советский','27734000':'Светлогорский',
+  '27740000':'Янтарный'
+};
+const districtCode = m => /^27\d{6}(?:\d{3})?$/.test(String(m||'')) ? String(m).slice(0,8) : '';
+function municipalityLabel(m) {
+  const code=districtCode(m), stem=DISTRICTS[code];
+  return stem ? (code==='27701000'?stem:stem+' округ / район') : String(m||'');
+}
+function validPosition(pos){return Array.isArray(pos)&&pos.length===2&&pos.every(Number.isFinite)&&pos[0]>=REGION_BOUNDS[0][0]&&pos[0]<=REGION_BOUNDS[1][0]&&pos[1]>=REGION_BOUNDS[0][1]&&pos[1]<=REGION_BOUNDS[1][1];}
+function existingPosition(h){
+  if(h.latitude==null||h.longitude==null||h.latitude===''||h.longitude==='') return null;
+  const pos=[Number(h.latitude),Number(h.longitude)];
+  return validPosition(pos)?{pos,provisional:false}:null;
+}
+const cacheKey=h=>JSON.stringify([h.building_key,h.municipality,h.address]);
+// Page-memory cache only. No localStorage, no MySQL writes, no persistent Yandex data.
+const geoCache=new Map();
+let mapLoadPromise=null;
+function loadYandex(mapKey){
+  if(!mapKey) return Promise.reject(new Error('Укажите YANDEX_MAP_KEY в .env бэкенда.'));
+  if(mapLoadPromise) return mapLoadPromise;
+  mapLoadPromise=new Promise((resolve,reject)=>{
+    let ownedScript=null,done=false;
+    const finish=(error,api)=>{if(done)return;done=true;clearTimeout(timer);if(error){ownedScript?.remove();reject(error);}else resolve(api);};
+    const ready=()=>{
+      const api=window.ymaps;
+      if(!api?.ready){finish(new Error('JavaScript API Яндекс Карт не загружен.'));return;}
+      try{api.ready(()=>{if(!api.Map||!api.Placemark||!api.templateLayoutFactory)finish(new Error('API карты недоступен. Проверьте ключ.'));else finish(null,api);},()=>finish(new Error('Яндекс Карты отклонили инициализацию. Проверьте ключ.')));}catch{finish(new Error('Ошибка инициализации Яндекс Карт.'));}
+    };
+    const timer=setTimeout(()=>finish(new Error('Не удалось загрузить Яндекс Карты. Проверьте интернет, ключ и HTTP Referer.')),25000);
+    if(window.ymaps?.ready){ready();return;}
+    ownedScript=document.createElement('script');
+    ownedScript.src='https://api-maps.yandex.ru/2.1/?'+new URLSearchParams({apikey:mapKey,lang:'ru_RU',coordorder:'latlong'});
+    ownedScript.async=true;ownedScript.onload=ready;ownedScript.onerror=()=>finish(new Error('Не удалось загрузить JavaScript API Яндекс Карт.'));
+    document.head.appendChild(ownedScript);
+  }).catch(error=>{mapLoadPromise=null;throw error;});
+  return mapLoadPromise;
+}
+async function lookupYandex(buildingKey,token,signal){
+  const data=await getJSON(`/systemic/houses/${encodeURIComponent(buildingKey)}/geocode`,token,signal,'POST');
+  if(data.result===null)return null;
+  if(!validPosition(data.result?.pos)||typeof data.result.provisional!=='boolean')
+    throw new Error('Сервер вернул некорректные координаты.');
+  return data.result;
+}
+const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function HouseMap({houses,onSelect,token}) {
+  const el=useRef(null),mapRef=useRef(null),apiRef=useRef(null),jobRef=useRef(null);
+  const [ready,setReady]=useState(false),[mapError,setMapError]=useState(''),[loadAttempt,setLoadAttempt]=useState(0);
+  const [cacheVersion,setCacheVersion]=useState(0),[running,setRunning]=useState(false),[lookupError,setLookupError]=useState(''),[progress,setProgress]=useState(null),[showProvisional,setShowProvisional]=useState(false);
+  const items=useMemo(()=>houses.map(h=>({h,key:cacheKey(h),existing:existingPosition(h),eligible:!!h.address&&/^[0-9a-f]{64}$/.test(h.building_key||'')})),[houses]);
+  const results=useMemo(()=>items.map(i=>({...i,result:i.existing||geoCache.get(i.key)?.result||null,attempted:geoCache.has(i.key)})),[items,cacheVersion]);
+  const pending=results.filter(i=>!i.existing&&!i.attempted&&i.eligible);
+  const provisional=results.filter(i=>i.result?.provisional).length;
+  const confirmed=results.filter(i=>i.result&&!i.result.provisional).length;
+  const points=useMemo(()=>results.filter(i=>i.result&&(!i.result.provisional||showProvisional)),[results,showProvisional]);
   useEffect(()=>{
-    if (!hasPoints || !el.current) return;
-    const instance=L.map(el.current,{scrollWheelZoom:false});
-    map.current=instance;
-    L.tileLayer(TILE_URL,{maxZoom:19,attribution:TILE_ATTRIBUTION}).addTo(instance);
-    layer.current=L.layerGroup().addTo(instance);
-    const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>instance.invalidateSize());
-    observer?.observe(el.current);
-    return ()=>{observer?.disconnect();instance.remove();map.current=null;layer.current=null;};
-  },[hasPoints]);
+    let dead=false,instance=null,observer=null;
+    const ctrl=new AbortController();
+    setReady(false);setMapError('');
+    getJSON('/systemic/map/config',token,ctrl.signal).then(config=>{
+      if(dead)return null;
+      return loadYandex(config.map_key);
+    }).then(api=>{
+      if(dead||!api||!el.current)return;
+      instance=new api.Map(el.current,{center:REGION_CENTER,zoom:9,controls:['zoomControl','fullscreenControl']});
+      instance.behaviors.disable('scrollZoom');
+      apiRef.current=api;mapRef.current=instance;
+      if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>instance?.container.fitToViewport());observer.observe(el.current);}
+      setReady(true);
+    }).catch(e=>{if(!dead)setMapError(e.message||'Ошибка загрузки карты.');});
+    return()=>{dead=true;ctrl.abort();observer?.disconnect();if(instance)instance.destroy();if(mapRef.current===instance){mapRef.current=null;apiRef.current=null;}};
+  },[loadAttempt,token]);
+  useEffect(()=>()=>{jobRef.current?.abort();jobRef.current=null;},[]);
   useEffect(()=>{
-    if (!map.current || !layer.current || !points.length) return;
-    layer.current.clearLayers();
-    const bounds=[];
-    for (const h of points) {
-      const pos=[h.latitude,h.longitude];
-      bounds.push(pos);
-      const color=MAP_COLORS[h.map_risk] || MAP_COLORS.low;
-      const count=Math.max(h.recent_count,h.active_count||0);
-      const marker=L.circleMarker(pos,{radius:Math.min(18,6+Math.sqrt(count)*2.5),color,fillColor:color,fillOpacity:.78,weight:2}).addTo(layer.current);
-      // Leaflet treats raw tooltip strings as HTML. Use textContent for citizen-derived data.
-      const text=document.createElement('span');
-      text.textContent=`${fullAddress(h)} · за 7 дней: ${h.recent_count} · открыто: ${num(h.active_count)} · просрочено: ${num(h.overdue_count)}`;
-      marker.bindTooltip(text);
-      marker.on('click',()=>onSelect(h));
+    const map=mapRef.current,api=apiRef.current;
+    if(!ready||!map||!api)return;
+    map.geoObjects.removeAll();
+    for(const {h,result} of points){
+      const count=Math.max(0,Number(h.recent_count)||0,Number(h.active_count)||0);
+      const risk=h.map_risk||h.risk;
+      const color=MAP_COLORS[risk]||MAP_COLORS.low;
+      const radius=Math.min(19,8+Math.sqrt(count)*2.5),size=radius*2;
+      const hint=`${fullAddress(h)} · за 7 дней: ${num(h.recent_count)} · открыто: ${num(h.active_count)} · просрочено: ${num(h.overdue_count)}${result.provisional?' · населённый пункт требует проверки':''}`;
+      const border=result.provisional?'2px dashed #fff':'2px solid #fff';
+      // All interpolated values in the layout are fixed colors or finite numbers.
+      const layout=api.templateLayoutFactory.createClass(`<div style="position:absolute;left:${-radius}px;top:${-radius}px;width:${size}px;height:${size}px;box-sizing:border-box;border:${border};border-radius:50%;background:${color};color:white;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 5px #0005;font:600 11px sans-serif;opacity:${result.provisional ? .65 : .9}">${Math.min(999,count)}</div>`);
+      const marker=new api.Placemark(result.pos,{hintContent:escapeHTML(hint)},{iconLayout:layout,iconShape:{type:'Circle',coordinates:[0,0],radius},openBalloonOnClick:false,hideIconOnBalloonOpen:false});
+      marker.events.add('click',()=>onSelect(h));
+      map.geoObjects.add(marker);
     }
-    if (bounds.length===1) map.current.setView(bounds[0],15);
-    else map.current.fitBounds(bounds,{padding:[28,28],maxZoom:16});
-  },[points,onSelect,hasPoints]);
+    if(!running&&points.length){
+      if(points.length===1)map.setCenter(points[0].result.pos,15);
+      else{const bounds=map.geoObjects.getBounds();if(bounds)map.setBounds(bounds,{checkZoomRange:true,zoomMargin:35}).then(()=>{if(mapRef.current===map&&map.getZoom()>16)map.setZoom(16);},()=>{});}
+    }
+  },[ready,points,onSelect,running]);
+  async function findHouses(){
+    if(jobRef.current||!ready||!pending.length)return;
+    const ctrl=new AbortController();jobRef.current=ctrl;
+    // One explicit user action, no automatic bulk requests on filtering or reload.
+    const batch=pending.slice(0,MAX_LOOKUPS);
+    setRunning(true);setLookupError('');setProgress({done:0,total:batch.length});
+    try{
+      let done=0;
+      for(const i of batch){
+        if(ctrl.signal.aborted)break;
+        if(!geoCache.has(i.key)){
+          const result=await lookupYandex(i.h.building_key,token,ctrl.signal);
+          if(ctrl.signal.aborted)break;
+          geoCache.set(i.key,{result});
+        }
+        done++;setCacheVersion(n=>n+1);setProgress({done,total:batch.length});
+      }
+    }catch(e){if(!ctrl.signal.aborted)setLookupError(e.message||'Геокодирование остановлено.');}
+    finally{if(jobRef.current===ctrl){jobRef.current=null;setRunning(false);}}
+  }
   return <>
-    {hasPoints?<div ref={el} className="systemic-map" aria-label="Карта домов с сигналами риска"/>:<div className="systemic-empty">Для выбранных домов пока нет подтверждённых координат. Импортируйте справочник домов или выполните геокодирование на сервере.</div>}
+    <>
+      <div ref={el} className="systemic-map" aria-label="Яндекс Карта домов с жалобами" style={{minHeight:320}}/>
+      {!ready&&!mapError&&<p role="status" className="systemic-note">Загрузка Яндекс Карт…</p>}
+      {mapError&&<><p role="alert" className="systemic-error">{mapError}</p><button type="button" className="secondary" onClick={()=>setLoadAttempt(n=>n+1)}>Повторить загрузку карты</button></>}
+      {ready&&<div className="systemic-controls">
+        <button type="button" className="secondary" disabled={running||!pending.length} onClick={findHouses}>{running?'Поиск адресов…':pending.length?`Найти дома на карте (${Math.min(MAX_LOOKUPS,pending.length)})`:'Нет новых адресов для поиска'}</button>
+        {running&&<button type="button" className="secondary" onClick={()=>jobRef.current?.abort()}>Остановить поиск</button>}
+        {!!provisional&&<label style={{display:'flex',alignItems:'center',gap:6}}><input type="checkbox" checked={showProvisional} onChange={e=>setShowProvisional(e.target.checked)}/> Показать непроверенные населённые пункты ({provisional})</label>}
+      </div>}
+      {progress&&<p role="status" className="systemic-note">Проверено адресов: {progress.done} из {progress.total}.</p>}
+      {lookupError&&<p className="systemic-error" role="alert">{lookupError}</p>}
+    </>
     <div className="systemic-legend"><span><i style={{background:MAP_COLORS.high}}/> Высокий риск или просрочка ответа</span><span><i style={{background:MAP_COLORS.warning}}/> Предупреждение или от 3 открытых жалоб</span><span><i style={{background:MAP_COLORS.low}}/> Остальные дома</span></div>
-    <small className="systemic-note">Показано на карте: {points.length} из {houses.length}. Размер точки зависит от числа жалоб. Дома без координат остаются в таблице; отсутствие данных о статусе не означает отсутствие просрочек.</small>
+    <small className="systemic-note">Показано на карте: {points.length} из {houses.length}. Подтверждённые адресные совпадения: {confirmed}; требуют проверки населённого пункта: {provisional}; без совпадения или ещё не проверены: {houses.length-confirmed-provisional}. Размер маркера зависит от числа жалоб. Дома без координат остаются в таблице.</small>
+    <small className="systemic-note">По кнопке поиска FastAPI отправляет Яндексу только нормализованные адреса домов, не тексты обращений. Ключ геокодера остаётся на сервере. Координаты используются для отображения на Яндекс Карте и не сохраняются в MySQL. Применяйте только к адресам, разрешённым к внешней обработке.</small>
   </>;
 }
 
@@ -176,12 +280,12 @@ export function SystemicStatistics(){
       </div>
       <Panel title="Фильтры домов" className="compact-filters"><div className="systemic-controls">
         <label>Адрес или УК <input type="search" placeholder="Улица, дом, название УК" value={query} onChange={onFilter(setQuery)}/></label>
-        <label>Муниципалитет <select value={municipality} onChange={onFilter(setMunicipality)}><option value="">Все</option>{municipalities.map(m=><option key={m}>{m}</option>)}</select></label>
+        <label>Муниципалитет <select value={municipality} onChange={onFilter(setMunicipality)}><option value="">Все</option>{municipalities.map(m=><option key={m} value={m}>{municipalityLabel(m)}</option>)}</select></label>
         <label>Риск <select value={risk} onChange={onFilter(setRisk)}><option value="">Все уровни</option>{Object.entries(RISK).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
         <label>Тип неисправности <select value={category} onChange={onFilter(setCategory)}><option value="">Все типы</option>{categories.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
         <button type="button" className="secondary" onClick={reset}>Сбросить</button>
       </div></Panel>
-      <Panel title="Карта проблемных домов" sub="Нажмите на точку, чтобы увидеть исходные обращения."><HouseMap houses={houses} onSelect={selectHouse}/></Panel>
+      <Panel title="Карта проблемных домов" sub="Нажмите на точку, чтобы увидеть исходные обращения."><HouseMap houses={houses} onSelect={selectHouse} token={token}/></Panel>
       <Panel title="Дома с системными проблемами" sub="Высокий риск: от 5 однотипных жалоб за 7 дней. Предупреждение: от 3 однотипных жалоб или от 3 обращений при росте общего числа вдвое (если есть история).">
         <div className="systemic-table-wrap"><table className="systemic-table"><thead><tr><th>Адрес / УК</th><th>Основной тип</th><th>Всего за 7 дн.</th><th>Однотипных</th><th>Рост типа</th><th>Открыто*</th><th>Просрочено*</th><th>Риск</th></tr></thead><tbody>
           {houses.slice((currentPage-1)*PAGE_SIZE,currentPage*PAGE_SIZE).map(h=>{const c=(category?h.categories.find(x=>x.code===category):h.categories[0]);return <tr key={h.building_key}><td><button type="button" className="systemic-link" onClick={()=>selectHouse(h)}>{fullAddress(h)}</button><small className="systemic-note">{h.company||'УК не сопоставлена'}</small></td><td>{c?.label||'Не классифицировано'}{h.spike&&<small className="systemic-trend">Общий всплеск</small>}</td><td>{h.recent_count}</td><td>{c?.recent_count??'—'}</td><td><TrendLabel item={c}/></td><td>{num(h.active_count)}</td><td>{num(h.overdue_count)}</td><td><RiskLabel value={h.risk}/></td></tr>;})}

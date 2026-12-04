@@ -20,3 +20,7 @@ def root():
 
 from app.workspace import router as workspace_router
 app.include_router(workspace_router, prefix='/api')
+
+from app.yandex_maps import router as yandex_router
+
+app.include_router(yandex_router, prefix='/api')
