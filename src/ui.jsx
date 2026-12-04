@@ -1,3 +1,4 @@
+import {Icon} from './Icon.jsx';
 import {casePriorities,casePriorityOf,inspectorQueues,inspectorQueueOf} from './supervision.js';
 import React from 'react';
 import { isInspector,statuses, formatDate } from './model.js';
@@ -13,8 +14,11 @@ export function focusProblemAction() {
 export function Link({to, id, children, button=false}) {
   return <a className={button?'btn':undefined} href={'#'+to+(id?'/'+encodeURIComponent(id):'')}>{children}</a>;
 }
+export const SectionIcon=React.createContext(null);
+
 export function Heading({title, sub, children, id}) {
-  return <div className="page-head"><div><h1 id={id} tabIndex={id?-1:undefined}>{title}</h1><p className="subtitle">{sub}</p></div>{children}</div>;
+  const icon=React.useContext(SectionIcon);
+  return <div className="page-head"><div><h1 id={id} tabIndex={id?-1:undefined}>{icon&&<span className="heading-icon"><Icon name={icon}/></span>}{title}</h1>{sub&&<p className="subtitle">{sub}</p>}</div>{children}</div>;
 }
 export function Panel({title, sub, children, className}) {
   return <section className={className}><h2>{title}</h2>{sub && <p className="hint">{sub}</p>}{children}</section>;

@@ -1,3 +1,4 @@
+import {Icon} from './Icon.jsx';
 import {mediaStore,Attachment} from './WorkReport.jsx';
 import {MonthGrid} from './Calendar.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
@@ -98,6 +99,33 @@ export function Letters({p}){
     <Mailbox outgoing/></>;
 }
 export function Mailbox({outgoing=false}){
-  const letters=state.letters.filter(l=>l.role==='inspector'&&visibleProblems().some(p=>p.id===l.id));
-  return <Panel title={outgoing?'Исходящие письма':'Входящие письма ЖКХ'}>{letters.map((l,i)=><details key={l.time+l.id+i}><summary>{formatDate(l.time,true)} · {l.id} · {outgoing?l.recipient:'Жилищный надзор'}</summary>{outgoing&&l.demoEmail&&<p className="hint">Email · демо-отправка</p>}<p style={{whiteSpace:'pre-wrap'}}>{l.body}</p><a href={'#problem/'+l.id}>Открыть обращение</a><div className="media-grid">{l.attachments?.map(f=><Attachment key={f.key} file={f}/>)}</div></details>)}{!letters.length&&<p>Писем пока нет.</p>}</Panel>;
+  const cases=new Map(visibleProblems().map(p=>[p.id,p]));
+  const letters=state.letters.filter(l=>l.role==='inspector'&&cases.has(l.id))
+    .sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
+  return <Panel className="mailbox" title={outgoing?'Исходящие письма':'Входящие письма ЖКХ'}>
+    {letters.map((letter,index)=>{
+      const p=cases.get(letter.id), files=letter.attachments||[];
+      return <details className="mail-item" key={letter.id+letter.time+index}>
+        <summary>
+          <span className="mail-symbol"><Icon name="letters"/></span>
+          <span className="mail-copy">
+            <small>{outgoing?'Кому · '+(letter.recipient||organization):'От · Жилищный надзор'}</small>
+            <strong>{p.title} · {address(p)}</strong>
+            <span className="mail-preview">{letter.body}</span>
+          </span>
+          <span className="mail-meta"><time dateTime={letter.time}>{formatDate(letter.time,true)}</time>
+            {files.length>0&&<small>Вложения · {files.length}</small>}</span>
+          <Icon name="down"/>
+        </summary>
+        <div className="mail-content">
+          <small>Кому · {letter.recipient||organization}</small>
+          <p>{letter.body}</p>
+          {files.length>0&&<div className="media-grid">{files.map(f=><Attachment key={f.key} file={f}/>)}</div>}
+          <a href={'#problem/'+p.id}>Открыть обращение {p.id}</a>
+          {outgoing&&letter.demoEmail&&<small>Email · демо-отправка</small>}
+        </div>
+      </details>;
+    })}
+    {!letters.length&&<p>Писем пока нет.</p>}
+  </Panel>;
 }

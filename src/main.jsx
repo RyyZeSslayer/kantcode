@@ -9,7 +9,7 @@ import {Archive,Detail} from './Problems.jsx';
 import {Overview,Statistics,Houses,Journal} from './Workspace.jsx';
 import {Letters,Mailbox} from './Operations.jsx';
 import {organization,role} from './model.js';
-import {focusProblemAction} from './ui.jsx';
+import {SectionIcon,focusProblemAction} from './ui.jsx';
 import {Notifications} from './Notifications.jsx';
 import '../styles.css';
 const accounts={demo:'Кабинет УК',inspector:'Жилищный надзор'};
@@ -115,7 +115,7 @@ function Workspace({logout,theme}){
       {theme}{useDemo&&<Notifications cases={cases}/>}<AccountMark inspector={inspector}/><button className="logout" onClick={logout}>Выйти</button>
     </div>
   </header>
-  <main><div id="view">{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector&&!useDemo?'home':inspector?'supervision':'problems')}>{!useDemo?'На главную':'К списку проблем'} <Icon name="arrow"/></a></section>:<Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+initialStatus+'/'+useDemo} demo={useDemo} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
+  <main><div id="view">{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector&&!useDemo?'home':inspector?'supervision':'problems')}>{!useDemo?'На главную':'К списку проблем'} <Icon name="arrow"/></a></section>:<SectionIcon.Provider value={key==='problem'?'houses':key}><Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+initialStatus+'/'+useDemo} demo={useDemo} p={p} initialStatus={initialStatus}/></SectionIcon.Provider>}</div></main></div></>;
 }
 function App(){
   const [signed,setSigned]=useState(()=>Object.keys(accounts).includes(sessionStorage.getItem(sessionKey)));
