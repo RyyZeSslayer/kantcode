@@ -1,4 +1,4 @@
-import {inspectorQueues,inspectorQueueOf} from './supervision.js';
+import {casePriorities,casePriorityOf,inspectorQueues,inspectorQueueOf} from './supervision.js';
 import React from 'react';
 import { isInspector,statuses, formatDate } from './model.js';
 
@@ -25,6 +25,11 @@ export function Badge({p}) {
     return queue?<span className={'badge '+queue[1]}>{queue[0]}</span>:null;
   }
   return <span className={'badge '+p.status}>{statuses[p.status]}</span>; }
+export function PriorityBadge({p}) {
+  const level=casePriorityOf(p);
+  const {label,tone}=casePriorities[level];
+  return <span className={'badge '+tone} data-priority={level}>{label}</span>;
+}
 export function Table({cols, rows, rowClasses=[], empty='Записей нет.'}) {
   return <><div className="table-frame"><table className="grid-table"><thead><tr>{cols.map(c=><th key={c} scope="col" data-label={c}>{c}</th>)}</tr></thead>
   <tbody>{rows.map((row,i)=><tr key={i} className={rowClasses[i]}>{row.map((cell,j)=><td key={cols[j]} data-label={cols[j]}>{cell}</td>)}</tr>)}</tbody></table></div>

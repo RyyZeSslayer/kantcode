@@ -29,6 +29,32 @@ export function inspectorQueueOf(p){
   if(p.status!=='review')return null;
   return p.visitPlannedAt&&!p.visitAt?'schedule':'work';
 }
+export const casePriorities={
+  critical:{label:'Критический',tone:'review',rank:0},
+  elevated:{label:'Повышенный',tone:'pending',rank:1},
+  routine:{label:'Обычный',tone:'closed',rank:2}
+};
+
+const safetyIssue=/авари|утечк[аи] газ|пожар|задымлен|обрушен|разрушение крыльца|ограждение балкона|оголенн|оголённ|застрял.*лифт/iu;
+const routineIssue=/освещени|уборк|домофон|шум|вывоз|дверь тамбура/iu;
+const pendingAction={result:0,report:1,schedule:2,followup:2};
+
+export function casePriorityOf(p){
+  if(Object.hasOwn(casePriorities,p.priority))return p.priority;
+  const text=[p.title,...(p.messages||[]).map(message=>message.text)].join(' ');
+  if(['accident','lift'].includes(p.profile)||safetyIssue.test(text))return 'critical';
+  return routineIssue.test(p.title)?'routine':'elevated';
+}
+
+export function byCasePriority(a,b){
+  return casePriorities[casePriorityOf(a)].rank-casePriorities[casePriorityOf(b)].rank;
+}
+
+export function compareInspectorCases(a,b,now){
+  const critical=Number(casePriorityOf(b)==='critical')-Number(casePriorityOf(a)==='critical');
+  const action=(pendingAction[stageOf(a,now)]??3)-(pendingAction[stageOf(b,now)]??3);
+  return critical||action||byCasePriority(a,b);
+}
 export function addInspectorCases(db){
   if(db.inspectorExamples)return false;
   const now=Date.parse(db.clock);

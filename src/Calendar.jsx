@@ -1,8 +1,8 @@
 import React,{useState} from 'react';
 import {Icon} from './Icon.jsx';
 import {state,address,formatDate,visibleProblems} from './model.js';
-import {inspectorQueueOf} from './supervision.js';
-import {Heading,Panel} from './ui.jsx';
+import {byCasePriority,casePriorities,casePriorityOf,inspectorQueueOf} from './supervision.js';
+import {Heading,Panel,PriorityBadge} from './ui.jsx';
 
 const region='Europe/Kaliningrad';
 const localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:region});
@@ -19,11 +19,11 @@ export function VisitCalendar(){
   const start=(first.getUTCDay()+6)%7;
   const last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
   const problems=visibleProblems();
-  const unscheduled=problems.filter(p=>inspectorQueueOf(p)==='schedule');
+  const unscheduled=problems.filter(p=>inspectorQueueOf(p)==='schedule').sort(byCasePriority);
   const visits=problems.filter(p=>p.visitAt&&inspectorQueueOf(p)==='work')
     .map(p=>({p,day:localDay.format(new Date(p.visitAt))}))
     .filter(({day})=>day.startsWith(month))
-    .sort((a,b)=>Date.parse(a.p.visitAt)-Date.parse(b.p.visitAt));
+    .sort((a,b)=>byCasePriority(a.p,b.p)||Date.parse(a.p.visitAt)-Date.parse(b.p.visitAt));
   const selectedVisits=selected?visits.filter(v=>v.day===selected):visits;
 
   function moveMonth(delta){
@@ -45,15 +45,21 @@ export function VisitCalendar(){
           {Array.from({length:start},(_,i)=><span key={'gap-'+i}/>)}
           {Array.from({length:last},(_,i)=>{
             const day=month+'-'+String(i+1).padStart(2,'0');
-            const count=visits.filter(v=>v.day===day).length;
+            const dayVisits=visits.filter(v=>v.day===day);
+            const count=dayVisits.length;
+            const level=count?casePriorityOf(dayVisits[0].p):undefined;
             const label=dayLabel.format(new Date(day+'T00:00:00Z'));
-            return <button type="button" key={day} aria-label={label+(count?' · выездов: '+count:'')}
+            return <button type="button" key={day} data-priority={level}
+              aria-label={label+(count?' · выездов: '+count+' · '+casePriorities[level].label:'')}
               aria-current={day===today?'date':undefined} aria-pressed={day===selected}
               onClick={()=>setSelected(day===selected?'':day)}>
               {i+1}{count>0&&<small aria-hidden="true">{count}</small>}
             </button>;
           })}
         </div>
+        <ul className="calendar-legend" aria-label="Приоритеты выездов">
+          {Object.entries(casePriorities).map(([level,{label,tone}])=><li key={level}><span className={'badge '+tone}>{label}</span></li>)}
+        </ul>
       </section>
       <div className="stack">
         <Panel title={selected?'Выезды · '+formatDate(selected):'Выезды за месяц'}>
@@ -63,11 +69,13 @@ export function VisitCalendar(){
             return <li key={p.id}><div>
               <strong>{formatDate(p.visitAt)} · {timeLabel.format(new Date(p.visitAt))}</strong>
               <span>{p.title} · {address(p)}</span>
+              <PriorityBadge p={p}/>
             </div><a href={'#problem/'+p.id+'?action=work'}>{past?'Внести результат':'Открыть дело'}</a></li>;
           })}</ul>:<p className="hint">Выездов на выбранный период нет.</p>}
         </Panel>
         <Panel title="Требуется назначить выезд">
-          {unscheduled.length?<ul className="case-list">{unscheduled.map(p=><li key={p.id}><span>{p.title} · {address(p)}</span>
+          {unscheduled.length?<ul className="case-list">{unscheduled.map(p=><li key={p.id}><div>
+            <span>{p.title} · {address(p)}</span><PriorityBadge p={p}/></div>
             <a href={'#problem/'+p.id+'?action=work'}>Назначить</a></li>)}</ul>:<p className="hint">Нет дел без даты выезда.</p>}
         </Panel>
       </div>

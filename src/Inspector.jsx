@@ -1,8 +1,8 @@
 import {AddressSearch} from './AddressSearch.jsx';
 import React,{useState} from 'react';
-import {inspectorQueues,inspectorQueueOf,stageOf} from './supervision.js';
-import {state,visibleProblems,address,normalize,formatDate} from './model.js';
-import {Heading,Panel,Table,Link,Badge,Metrics} from './ui.jsx';
+import {compareInspectorCases,inspectorQueues,inspectorQueueOf,stageOf} from './supervision.js';
+import {state,visibleProblems,address,normalize} from './model.js';
+import {Heading,Panel,Table,Link,PriorityBadge,Metrics} from './ui.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 
 const actionLabels={
@@ -17,11 +17,11 @@ const actionLabels={
   archive:'Открыть карточку'
 };
 
-function CaseQueue({cases}){
-  return <Panel className="table-panel" title="Очередь дел"><Table cols={['Дело и адрес','Обращения','Следующее действие']}
+function CaseQueue({cases,title='Очередь дел'}){
+  return <Panel className="table-panel" title={title}><Table cols={['Дело и адрес','Приоритет','Следующее действие']}
     rows={cases.map(p=>[
       <Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,
-      p.messages.length,
+      <PriorityBadge p={p}/>,
       <a href={'#problem/'+p.id+'?action=work'}>{actionLabels[stageOf(p,state.clock)]}</a>
     ])} empty="В этой очереди пока нет дел."/></Panel>;
 }
@@ -31,14 +31,18 @@ export function InspectorHome(){
   const items=Object.entries(inspectorQueues).map(([key,[label,tone]])=>[
     label,cases.filter(p=>inspectorQueueOf(p)===key).length,null,key==='archive'?'archive':'supervision?status='+key,tone
   ]);
-  return <><Heading title="Главная" sub="Жилищный надзор"/><Metrics items={items}/></>;
+  const next=cases.filter(p=>p.status==='review').sort((a,b)=>compareInspectorCases(a,b,state.clock)).slice(0,5);
+  return <><Heading title="Главная" sub="Жилищный надзор"/><Metrics items={items}/>
+    <CaseQueue cases={next} title="Ближайшие действия"/>
+  </>;
 }
 
 export function Supervision({initialStatus}){
   const [filter,setFilter]=useState(Object.hasOwn(inspectorQueues,initialStatus)?initialStatus:initialStatus==='followup'?'schedule':initialStatus==='closed'?'archive':'work');
   const [query,setQuery]=useState('');
   const stageCases=visibleProblems().filter(p=>inspectorQueueOf(p)===filter);
-  const cases=stageCases.filter(p=>normalize([p.id,address(p),p.title,p.reason||''].join(' ')).includes(normalize(query)));
+  const cases=stageCases.filter(p=>normalize([p.id,address(p),p.title,p.reason||''].join(' ')).includes(normalize(query)))
+    .sort((a,b)=>compareInspectorCases(a,b,state.clock));
   return <><Heading title="Дела жилищного надзора"/>
     <Panel title="Фильтры" className="compact-filters"><div className="filters">
       <AddressSearch label="Поиск дела" placeholder="Номер, адрес или тема" value={query} onChange={setQuery} options={stageCases.map(address)}/>
@@ -50,9 +54,9 @@ export function Supervision({initialStatus}){
 
 export function InspectorGuide(){
   return <><Heading title="Справка инспектора"/><Panel title="Разделы кабинета"><Table cols={['Раздел','Возможности']} rows={[
-    ['Главная','Три рабочие группы. Нажмите на счётчик, чтобы открыть соответствующий список.'],
-    ['Надзор','Откройте дело по адресу или номеру. В списке показано следующее действие.'],
-    ['Календарь','Назначенные выезды и дела, для которых нужно выбрать время.'],
+    ['Главная','Под счётчиками видны ближайшие действия. Нажмите на счётчик, чтобы открыть соответствующий список.'],
+    ['Надзор','Критические дела идут первыми. Далее идут дела, где нужно внести результат выезда или проверить отчёт, и остальные.'],
+    ['Календарь','Красным отмечены критические выезды, жёлтым — повышенный приоритет, зелёным — обычный. Если на день назначено несколько выездов, дата получает цвет высшего приоритета.'],
     ['Письма','Отправка запросов и вложений в кабинет УК. Готовое сообщение доступно прямо в карточке.'],
     ['История действий','Поиск событий, решений и комментариев по доступным делам.'],
     ['В архиве','Закрытые дела старше трёх месяцев с фильтрами по сезону и году.']
