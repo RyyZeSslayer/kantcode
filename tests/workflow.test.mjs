@@ -117,8 +117,8 @@ test('Инспектор может пройти обе ветки провер�
   const db={problems:[],events:[]},clock='2026-12-03T09:00:00Z';
   assert.equal(addInspectorPractice(db,Date.parse(clock)),true);
   assert.equal(addInspectorPractice(db,Date.parse(clock)),false);
-  assert.deepEqual(db.problems.map(p=>stageOf(p,clock)),['received','received','investigating','report','report','revision','schedule','schedule','scheduled','result','result','followup']);
-  assert.equal(db.problems.filter(p=>inspectorQueueOf(p)==='schedule').length,3);
+  assert.deepEqual(db.problems.map(p=>stageOf(p,clock)),['received','received','investigating','report','report','revision','schedule','schedule','scheduled','result','result','followup',...Array(8).fill('schedule')]);
+  assert.equal(db.problems.filter(p=>inspectorQueueOf(p)==='schedule').length,11);
   assert.equal(db.problems.find(p=>p.title==='Перебои горячей воды').messages.length,3);
 });
 
@@ -139,4 +139,16 @@ test('Уведомления о выезде зависят от вида мер
   assert.equal(visitError({...urgent,notify:true,hasDecision:true}),'');
   assert.match(visitError({...urgent,time:now+day}),/24 часов/);
   assert.match(visitError({...urgent,reason:''}),/основание/);
+});
+
+test('Обновление добавляет только новые примеры назначения выезда',async()=>{
+  const {addInspectorPractice}=await import('../src/inspectorPractice.js');
+  const {inspectorQueueOf}=await import('../src/supervision.js');
+  const saved={id:'P-152',status:'closed'};
+  const db={inspectorPracticeVersion:1,problems:[saved],events:[]};
+  const now=Date.parse('2026-12-03T09:00:00Z');
+  assert.equal(addInspectorPractice(db,now),true);
+  assert.equal(db.problems[0],saved);
+  assert.equal(db.problems.filter(p=>inspectorQueueOf(p)==='schedule').length,8);
+  assert.equal(addInspectorPractice(db,now),false);
 });
