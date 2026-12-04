@@ -78,7 +78,12 @@ function Inspection({p}){
       p.deadline=null;
     }
     logEvent(p,fixed?'Подтверждение':'Результат выезда',fixed?'Инспектор подтвердил устранение при выезде и закрыл задачу':'После выезда проблема остаётся в надзоре','Инспектор');
+    if(fixed){
+      p.archivedAt=state.clock;
+      logEvent(p,'Архивация','Решённая проблема перенесена в архив','Система');
+    }
     setOutcome('');setDrafts({});save();
+    if(fixed)location.hash='home?status=archive';
   }
   return <div><h3>{visitTypes[p.visitKind]?.label||'Выездная проверка'}</h3>
     {p.inspections?.map((v,i)=><article key={i}><strong>{formatDate(v.time,true)} · {v.fixed?'Устранение подтверждено':'Проблема сохраняется'}</strong><p>{v.notes}</p><a href={'#letters/'+p.id+'?inspection='+i}>{v.fixed?'Шаблон письма об устранении':'Шаблон письма о сохранившейся проблеме'}</a></article>)}
@@ -86,7 +91,6 @@ function Inspection({p}){
     {p.visitAt&&p.status==='review'&&p.visitKind&&<p>{p.visitNoticeSentAt?'УК уведомлена в демо · '+formatDate(p.visitNoticeSentAt,true):'Назначено без уведомления УК'}</p>}
     {p.visitAt&&p.visitUrgency&&p.status==='review'&&<p>Срок извещения прокуратуры · {formatDate(new Date(Date.parse(p.visitUrgency.receivedAt)+86400000),true)}</p>}
     {!p.visitAt&&p.status==='review'&&<VisitForm p={p}/>}
-    {error&&<p role="alert">{error}</p>}
     {isInspector()&&p.status==='review'&&p.visitAt&&<form onSubmit={record}>
       <fieldset><legend>Итог осмотра на месте</legend>{[['open','Проблема сохраняется'],['fixed','Устранение подтверждено']].map(([value,label])=><label key={value} style={{display:'flex',alignItems:'center'}}><input type="radio" name="inspection" style={{width:'auto'}} required checked={outcome===value} onChange={()=>setOutcome(value)}/>{label}</label>)}</fieldset>
       {choices.length>0&&<div className="actions" role="group" aria-label="Шаблоны результата выезда">
@@ -95,6 +99,8 @@ function Inspection({p}){
           onClick={()=>setNotes(withTemplate(text))}>{label}</button>)}
       </div>}
       <label>Результат выездной проверки<textarea required maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Опишите, что установили на месте"/></label>
+      {Date.parse(p.visitAt)>Date.parse(state.clock)&&!error&&<p className="hint">Результат можно сохранить после назначенного времени выезда.</p>}
+      {error&&<p role="alert">{error}</p>}
       <button className="btn" disabled={!outcome||!notes.trim()}>{outcome==='fixed'?'Зафиксировать результат и закрыть задачу':'Сохранить результат выезда'}</button>
     </form>}</div>;
 }

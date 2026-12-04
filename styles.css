@@ -589,7 +589,7 @@ section.table-panel { background:var(--surface);border:1px solid var(--line);bor
 }
 .sidebar { --rail-bg:#222635;--rail-hover:#303549;--rail-selected:#383a53;--rail-ink:#f3f4fc;--rail-muted:#bac0d4;--rail-accent:#abafff }
 .sidebar .brand-mark { background:#abafff;color:#242636 }
-.inspector-console { display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,23%,300px);gap:20px;align-items:start }
+.inspector-console { margin-block-end:20px;display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,23%,300px);gap:20px;align-items:start }
 .queue-rail h2 { margin:0 0 12px }
 .shell .inspector-queues { grid-template-columns:1fr }
 .shell .queue-button[aria-pressed=true] { box-shadow:inset 3px 0 var(--focus);background:var(--selected) }

@@ -39,10 +39,12 @@ function EarlySignals({cases}){
   </Panel>;
 }
 
-export function InspectorHome({demo}){
-  const [queue,setQueue]=useState(demo?'work':'archive');
+export function InspectorHome({demo,initialStatus}){
+  const [queue,setQueue]=useState(demo&&Object.hasOwn(inspectorQueues,initialStatus)?initialStatus:demo?'work':'archive');
   const cases=demo?visibleProblems():[];
-  const selected=cases.filter(p=>inspectorQueueOf(p)===queue).sort((a,b)=>compareInspectorCases(a,b,state.clock));
+  const selected=cases.filter(p=>inspectorQueueOf(p)===queue).sort((a,b)=>queue==='archive'
+    ? Date.parse(b.archivedAt)-Date.parse(a.archivedAt)
+    : compareInspectorCases(a,b,state.clock));
   return <><Heading title="Главная" sub={demo?'Жилищный надзор · демо':'Калининградская область · кабинет инспектора'}/>
     <div className="inspector-console"><div id="inspector-queue-list">
       {!demo&&queue==='archive'?<RegisterList/>:<CaseQueue cases={selected} title={inspectorQueues[queue][0]}/>}
