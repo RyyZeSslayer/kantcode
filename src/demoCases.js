@@ -78,9 +78,9 @@ export function addDemoCases(db, now, archiveTime) {
     }
     if(stage==='awaiting')p.awaitingReview=true;
     if(visit){
-      p.visitPlannedAt=at(8.2);
-      event(p.visitPlannedAt,'Выездная проверка','После третьего возврата требуется выезд инспектора.');
+      p.reportsLocked=true;
       if(stage!=='schedule'){
+        p.visitPlannedAt=at(8.2);
         p.visitAt=at(stage==='future'?11:9.5);
         event(at(8.5),'Назначение выезда','Назначен осмотр: ул. '+street+', '+house+' · '+new Date(p.visitAt).toLocaleString('ru-RU',{timeZone:'Europe/Kaliningrad'}),'Инспектор');
       }

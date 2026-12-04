@@ -3,7 +3,7 @@ export const stages={
   investigating:['На рассмотрении','Проверьте хронологию и при необходимости подготовьте запрос в УК.','work'],
   report:['Отчёт на проверке','Изучите текст и приложения. Подтвердите устранение или укажите, что исправить.','work'],
   revision:['На доработке','УК получила замечания. Следующий отчёт снова поступит на проверку.','pending'],
-  schedule:['Требуется назначить выезд','После третьего возврата назначьте дату и время осмотра.','review'],
+  schedule:['Требуется назначить выезд','Выберите дату и время осмотра.','review'],
   scheduled:['Выезд назначен','Дата осмотра указана в карточке. После выезда внесите результат.','work'],
   result:['Ожидается результат выезда','Назначенное время наступило. Зафиксируйте фактическое состояние объекта.','pending'],
   followup:['Требуется повторный осмотр','Нарушение сохранилось. Назначьте следующий осмотр.','review'],
@@ -16,6 +16,7 @@ export function stageOf(p,now){
   if(p.visitAt)return Date.parse(p.visitAt)<=Date.parse(now)?'result':'scheduled';
   if(p.visitPlannedAt)return p.inspections?.at(-1)?.fixed===false?'followup':'schedule';
   if(p.awaitingReview)return 'report';
+  if(p.reportsLocked)return 'investigating';
   if(p.reports?.at(-1)?.revision)return 'revision';
   return p.inspectorStartedAt?'investigating':'received';
 }

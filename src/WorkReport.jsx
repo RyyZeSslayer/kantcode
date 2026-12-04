@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {appointmentNotice,address,state,isInspector,save,updateDeadlines,afterDays,logEvent,formatDate} from './model.js';
+import {referUnresolved,appointmentNotice,address,state,isInspector,save,updateDeadlines,afterDays,logEvent,formatDate} from './model.js';
 import {Panel} from './ui.jsx';
 
 const templates=[
@@ -109,10 +109,7 @@ export function WorkReport({p}){
     report.revision={comment:instructions,time:state.clock};
     p.awaitingReview=false;
     logEvent(p,'Доработка','ЖКХ вернуло отчёт на доработку: '+instructions,'Инспектор');
-    if(!p.visitPlannedAt && p.reports.filter(r=>r.revision).length===3){
-      p.visitPlannedAt=state.clock;
-      logEvent(p,'Выездная проверка','После третьего возврата требуется назначить выездную проверку.','Система');
-    }
+    if(p.reports.filter(r=>r.revision).length>=3)p.reportsLocked=true;
     setComment('');setChecked(false);save();
   }
   function accept(){
@@ -120,14 +117,14 @@ export function WorkReport({p}){
     p.status='work';if(!p.steps)p.deadline=afterDays(state.rules.work);logEvent(p,'Принято в работу','Проблема взята в работу');save();
   }
   async function submit(e){
-    e.preventDefault();if(busy||inspector||p.visitPlannedAt||!body.trim())return;
+    e.preventDefault();if(busy||inspector||p.reportsLocked||p.visitPlannedAt||!body.trim())return;
     setBusy(true);setError('');
     try{
       if(files.some(f=>!(/^(image|video)\//).test(f.type)))throw Error('Выберите фото или видео.');
       const attached=files.map(f=>({key:crypto.randomUUID(),name:f.name,type:f.type}));
       if(files.length)await mediaStore('readwrite',s=>{files.forEach((f,i)=>s.put(f,attached[i].key))});
       updateDeadlines();
-      if(sessionStorage.getItem('pulse.demo.session')!=='demo'||p.visitPlannedAt||!state.problems.includes(p)||!['work','review'].includes(p.status))throw Error('Статус задачи изменился. Откройте карточку повторно.');
+      if(sessionStorage.getItem('pulse.demo.session')!=='demo'||p.reportsLocked||p.visitPlannedAt||!state.problems.includes(p)||!['work','review'].includes(p.status))throw Error('Статус задачи изменился. Откройте карточку повторно.');
       if(p.steps?.some(s=>!s.done))throw Error('Сначала зафиксируйте результат каждого этапа.');
       const forwarded=p.status==='review'||!!p.escalatedAt;
       if(forwarded && !attached.length)throw Error('Для ЖКХ приложите фото или видео.');
@@ -143,9 +140,11 @@ export function WorkReport({p}){
   }
   if(inspector&&!visible.length&&!p.visitPlannedAt)return null;
   return <Panel title="Выполнение работ">{!inspector&&p.status==='pending'&&<button className="btn" onClick={accept}>Принять в работу</button>}
+  {!inspector&&['pending','work'].includes(p.status)&&<button type="button" className="secondary" onClick={()=>referUnresolved(p)}>Проблема не решена — передать в ЖКХ</button>}
+  {!inspector&&p.reportsLocked&&!p.visitPlannedAt&&<p>Дальнейшие действия определяет жилищный надзор.</p>}
   {p.visitPlannedAt&&(inspector?<Inspection p={p}/>:<p>Приём отчётов завершён. Решение по задаче принимает жилищный надзор.</p>)}
   {!inspector&&review&&!p.awaitingReview&&reports.at(-1)?.revision&&<div className="notice"><div><b>Отчёт возвращён на доработку</b><p>{reports.at(-1).revision.comment}</p></div></div>}
-  {!inspector&&!p.visitPlannedAt&&!p.awaitingReview&&(review||p.status==='work')&&<form onSubmit={submit}><p>{review?'Для закрытия задачи ЖКХ проверит письменный отчёт и приложенное фото или видео.':'Отчёт и вложения сохранятся в базе УК.'}</p><div className="actions">{templates.filter((_,i)=>review||i!==2).map(([name,text])=><button type="button" className="secondary" key={name} onClick={()=>setBody(text)}>{name}</button>)}</div><label>Выполненные работы<textarea required value={body} onChange={e=>setBody(e.target.value)}/></label><label>Фото и видео<input type="file" multiple required={review} accept="image/*,video/*" onChange={e=>setFiles([...e.target.files])}/></label><button className="btn" disabled={busy||!body.trim()||(review&&!files.length)}>{review?'Передать отчёт в ЖКХ':'Сохранить отчёт УК'}</button></form>}
+  {!inspector&&!p.reportsLocked&&!p.visitPlannedAt&&!p.awaitingReview&&(review||p.status==='work')&&<form onSubmit={submit}><p>{review?'Для закрытия задачи ЖКХ проверит письменный отчёт и приложенное фото или видео.':'Отчёт и вложения сохранятся в базе УК.'}</p><div className="actions">{templates.filter((_,i)=>review||i!==2).map(([name,text])=><button type="button" className="secondary" key={name} onClick={()=>setBody(text)}>{name}</button>)}</div><label>Выполненные работы<textarea required value={body} onChange={e=>setBody(e.target.value)}/></label><label>Фото и видео<input type="file" multiple required={review} accept="image/*,video/*" onChange={e=>setFiles([...e.target.files])}/></label><button className="btn" disabled={busy||!body.trim()||(review&&!files.length)}>{review?'Передать отчёт в ЖКХ':'Сохранить отчёт УК'}</button></form>}
   {!p.visitPlannedAt&&p.awaitingReview&&<p role="status">Отчёт ожидает проверки ЖКХ.</p>}{error&&<p role="alert">{error}</p>}{visible.map((r,i)=><article key={i}><strong>{formatDate(r.time,true)} · {r.forwarded?'Передан в ЖКХ':'Сохранён в УК'}</strong><p>{r.body}</p>{r.revision&&<p><b>Замечание ЖКХ · {formatDate(r.revision.time,true)}</b><br/>{r.revision.comment}</p>}<div className="media-grid">{r.files.map(f=><Attachment key={f.key} file={f}/>)}</div></article>)}{inspector&&review&&!p.visitPlannedAt&&p.awaitingReview&&<div><label><input style={{width:"auto",justifySelf:"start"}} type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>Я проверил текст отчёта и вложения</label><button className="btn" disabled={!checked} onClick={approve}>Подтвердить решение и закрыть задачу</button>
     <form onSubmit={returnReport}><label>Что нужно исправить<textarea required maxLength={2000} value={comment} onChange={e=>setComment(e.target.value)}/></label>
     <button className="secondary" disabled={!comment.trim()}>Вернуть на доработку</button></form></div>}{!visible.length&&!review&&p.status==='closed'&&<p>Работы завершены.</p>}</Panel>;

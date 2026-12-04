@@ -27,10 +27,23 @@ export function QuickMessage({p}){
     setFeedback('Сообщение во «Входящих» УК. Email отмечен как отправленный в демо.');
   }
   return <div className="actions message-actions">
-    <button type="button" className="btn" onClick={send} disabled={sent}>{sent?'Сообщение отправлено':'Отправить сообщение'}</button>
+    <button type="button" className="btn" onClick={send} disabled={sent}>{sent?'Сообщение отправлено':'Попросить УК устранить проблему'}</button>
     <a href={'#letters/'+p.id}>Изменить текст или добавить файлы</a>
+    {!p.visitPlannedAt&&<details><summary>Назначить выезд</summary><LetterVisit key={p.id} p={p}/></details>}
+    {p.visitAt&&<VisitWarning p={p}/>}
     {feedback&&<p role="status">{feedback}</p>}
   </div>;
+}
+
+function VisitWarning({p}){
+  const sent=()=>state.letters.some(l=>l.id===p.id&&l.visitNoticeAt===p.visitAt);
+  function notify(){
+    if(!isInspector()||!p.visitAt||p.status!=='review'||sent())return;
+    deliverLetter(p,appointmentNotice(p),[],true);
+    state.letters[0].visitNoticeAt=p.visitAt;
+    save();
+  }
+  return <button type="button" className="secondary" disabled={sent()} onClick={notify}>{sent()?'УК предупреждена':'Предупредить УК о выезде письмом'}</button>;
 }
 
 function LetterVisit({p}){
@@ -94,7 +107,7 @@ export function Letters({p}){
   return <><Heading title="Предпросмотр письма" sub={'Материалы по карточке '+p.id}/><div className="columns side-first"><Panel title="Адрес и получатель">
     <div className="field">Улица<FilterPicker label="Улица" value={p.street} options={[...new Set(cases.map(c=>c.street))].map(s=>[s,'ул. '+s])} onChange={v=>open(cases.find(c=>c.street===v))}/></div>
     <div className="field">Дом<FilterPicker label="Дом" value={p.house} options={[...new Set(nearby.map(c=>c.house))].map(h=>[h,h])} onChange={v=>open(nearby.find(c=>c.house===v))}/></div>
-    <div className="field">Проблема<FilterPicker label="Проблема" value={p.id} options={nearby.filter(c=>c.house===p.house).map(c=>[c.id,c.title])} onChange={v=>open(nearby.find(c=>c.id===v))}/></div><p>Получатель</p><strong>{recipient}</strong><LetterVisit key={p.id} p={p}/></Panel>
+    <div className="field">Проблема<FilterPicker label="Проблема" value={p.id} options={nearby.filter(c=>c.house===p.house).map(c=>[c.id,c.title])} onChange={v=>open(nearby.find(c=>c.id===v))}/></div><p>Получатель</p><strong>{recipient}</strong></Panel>
     <Panel title="Запрос о проверке" sub="Черновик по выбранному дому"><form onSubmit={submit}><p><b>{p.title} · {address(p)}</b></p><label>Текст письма<textarea required rows={8} value={body} onChange={e=>{setBody(e.target.value);setFeedback('');}}/></label><label>Вложения<input type="file" name="files" multiple/></label>{savedFiles.map(f=><p key={f.key}>{f.name} <button type="button" onClick={()=>setSavedFiles(savedFiles.filter(x=>x.key!==f.key))}>Убрать</button></p>)}<div className="actions"><button className="secondary" disabled={busy} value="draft">Сохранить черновик</button><button className="btn" disabled={busy} value="send">Отправить в УК</button></div><p role="status">{feedback}</p></form></Panel></div>
     <Mailbox outgoing/></>;
 }

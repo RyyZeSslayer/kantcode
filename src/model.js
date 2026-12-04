@@ -40,6 +40,12 @@ function loadDemo() {
     localStorage.setItem(storageKey,JSON.stringify(db));
   }
   if(addInspectorCases(db))localStorage.setItem(storageKey,JSON.stringify(db));
+  for(const p of db.problems){
+    if(p.visitPlannedAt&&!p.visitAt&&!p.inspections?.length&&p.reports?.filter(r=>r.revision).length>=3){
+      delete p.visitPlannedAt;
+      p.reportsLocked=true;
+    }
+  }
   return db;
 }
 const state = loadDemo();
@@ -70,6 +76,11 @@ export function visibleEvents() {
   if (!isInspector()) return state.events.filter(e => e.id && !['Письмо','Выездная проверка','Назначение выезда'].includes(e.type) && (e.actor !== 'Инспектор' || ['Доработка','Подтверждение','Результат выезда','Назначение выезда'].includes(e.type)));
   const ids = new Set(visibleProblems().map(p => p.id));
   return state.events.filter(e => (!e.id || ids.has(e.id)) && (e.type !== 'Отчёт о работах' || e.forwarded));
+}
+export function referUnresolved(p){
+  if(isInspector()||!state.problems.includes(p)||!['pending','work'].includes(p.status))return;
+  escalate(p,'УК сообщила, что проблема не решена');
+  save();
 }
 function escalate(p, reason) {
   if(p.deadline && Date.parse(p.deadline)<=Date.parse(state.clock))p.missedDeadline=p.deadline;
