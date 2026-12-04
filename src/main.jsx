@@ -1,6 +1,6 @@
 import {Icon} from './Icon.jsx';
 import {CompanyGuide,InspectorHome,InspectorGuide,Supervision} from './Inspector.jsx';
-import React,{useEffect,useState,useSyncExternalStore} from 'react';
+import React,{useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {createRoot} from 'react-dom/client';
 import {appointmentNotice,sessionKey,activeProblem,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
 import {Archive,Detail} from './Problems.jsx';
@@ -9,15 +9,50 @@ import {Letters,Mailbox} from './Operations.jsx';
 import {organization,role} from './model.js';
 import {focusProblemAction} from './ui.jsx';
 import {Notifications} from './Notifications.jsx';
+import {mountAppeals} from './supervision.js';
 import '../styles.css';
 const accounts={demo:'Кабинет УК',inspector:'Жилищный надзор'};
 
 const pages=[
   ['home','Главная',Overview],['statistics','Статистика',Statistics],['houses','Дома',Houses],
-  ['supervision','Надзор',Supervision],
+  ['supervision','Надзор',SupervisionScreen],
   ['letters','Письма',Letters],['journal','История действий',Journal],['archive','Архив решённых задач',Archive],['inbox','Входящие письма',Mailbox],['guide','Справка инспектора',InspectorGuide]
 ];
 const restricted=new Set(['supervision','access','letters']);
+
+// Only one server page is loaded at a time. Never import real appeals into the demo model.
+// Local Vite defaults to the existing HTTP API for reading. Override with a tunnel
+// or use same-origin /api behind an HTTPS reverse proxy for administrative actions.
+const appealsApiBase=import.meta.env.VITE_APPEALS_API_BASE ||
+  (window.location.protocol==='https:' ? '/api' : 'http://94.232.42.161:8000/api');
+
+function MySqlAppeals(){
+  const container=useRef(null);
+  useEffect(()=>{
+    const widget=mountAppeals(container.current,{
+      apiBase:appealsApiBase,
+      pageSize:20,
+      showSort:true
+    });
+    return ()=>widget.destroy();
+  },[]);
+  return <section aria-label="Реальные обращения">
+    <h1>Дела жилищного надзора</h1>
+    <p className="hint">Реальные обращения из MySQL, отсортированные по оценке серьёзности. Оценка ИИ предварительная и требует проверки инспектором.</p>
+    <div ref={container}/>
+  </section>;
+}
+
+function SupervisionScreen(props){
+  const [view,setView]=useState('appeals');
+  return <>
+    <div role="group" aria-label="Раздел надзора" style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:16}}>
+      <button type="button" className={view==='appeals'?'btn':'secondary'} aria-pressed={view==='appeals'} onClick={()=>setView('appeals')}>Обращения из MySQL</button>
+      <button type="button" className={view==='workflow'?'btn':'secondary'} aria-pressed={view==='workflow'} onClick={()=>setView('workflow')}>Дела надзора (демо)</button>
+    </div>
+    {view==='appeals'?<MySqlAppeals/>:<Supervision {...props}/>}
+  </>;
+}
 
 function Brand(){return <div className="brand"><b className="brand-mark">Ж</b>ЖКХ Pulse</div>;}
 const themeKey='pulse.theme';

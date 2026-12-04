@@ -2,17 +2,17 @@
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api import router
-from app.ai import VERSION
+from app.api import router, VERSION, PAGE_HEADERS
 
-app = FastAPI(title='kantcode AI Appeals API', version='4.1.0')
+app = FastAPI(title='kantcode AI Appeals API', version='5.0.0')
 origins = ['http://localhost:5173', 'http://127.0.0.1:5173',
            'http://localhost:3000', 'http://127.0.0.1:3000']
 origins += [x.strip().rstrip('/') for x in os.getenv('FRONTEND_ORIGINS', '').split(',') if x.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True,
-                   allow_methods=['GET'], allow_headers=['*'],
-                   expose_headers=['X-Backend-Version'])
+                   allow_methods=['GET', 'POST'], allow_headers=['Authorization', 'Content-Type'],
+                   expose_headers=PAGE_HEADERS)
 app.include_router(router, prefix='/api')
+
 
 @app.get('/')
 def root():
