@@ -6,7 +6,7 @@ import {Problems} from './Problems.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import {SystemicStatistics} from './SystemicStatistics.jsx';
 import React,{useState} from 'react';
-import {deadlineLevel,deadlineLabels,state,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,addressKey,formatDate,normalize,logEvent,save,afterDays} from './model.js';
+import {deadlineLevel,deadlineLabels,state,complaintSpikes,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,addressKey,formatDate,normalize,logEvent,save,afterDays} from './model.js';
 import {Heading,Panel,Link,Metrics,Table,Badge,Timeline} from './ui.jsx';
 
 export function Overview({initialStatus,initialSlide=0}) {
@@ -28,7 +28,24 @@ export function Overview({initialStatus,initialSlide=0}) {
   {!isInspector()&&<RegisterAppeal/>}
   <Problems initialStatus={initialStatus} embedded/></>;
 }
-export function Statistics({demo=true}){
+export function Statistics({demo=true}) {
+  const [tab,setTab]=useState('systemic');
+  return <>
+    <div className="dashboard-controls">
+      <div role="group" aria-label="Разделы статистики">
+        <button type="button" aria-pressed={tab==='systemic'} onClick={()=>setTab('systemic')}>
+          Системные проблемы
+        </button>
+        <button type="button" aria-pressed={tab==='general'} onClick={()=>setTab('general')}>
+          Общая статистика
+        </button>
+      </div>
+    </div>
+    {tab==='systemic' ? <SystemicStatistics/> : <GeneralStatistics demo={demo}/>}
+  </>;
+}
+
+function GeneralStatistics({demo=true}){
   const [query,setQuery]=useState(''),[scope,setScope]=useState('');
   if(!demo)return <><Heading title="Статистика"/><ComplaintChart register/></>;
   const problems=visibleProblems();
