@@ -384,7 +384,16 @@ input::file-selector-button { color:var(--ink);background:var(--soft);border:1px
 .sidebar nav a { min-height:43px;gap:12px;padding:9px 11px;font-size:14px }
 .sidebar footer { padding-block-start:24px }
 .header-tools .demo { color:var(--on-selected);background:var(--selected) }
-.header-tools :is(.logout,.bell-button,#menu) { background:transparent }
+.shell > header :is(.logout,.bell-button,#menu) {
+  background:var(--surface);
+  color:var(--ink);
+}
+.shell > header :is(.logout,.bell-button,#menu):is(:hover,:focus-visible) {
+  background:var(--selected);
+  color:var(--on-selected);
+  border-color:var(--focus);
+  outline-color:var(--focus);
+}
 
 main { padding:22px var(--gutter) 44px }
 .page-head { margin-bottom:20px }
@@ -658,7 +667,6 @@ section.table-panel { background:var(--surface);border:1px solid var(--line);bor
   .shell > header .sidebar { flex:1;min-width:0;gap:14px;padding:0;border:0 }
   .shell > header .sidebar nav a { gap:6px;padding-inline:6px }
   .header-tools { flex:none }
-  .shell > header .logout,.shell > header .bell-button { background:var(--surface) }
 }
 @media(min-width:1440px) and (max-width:1535px){
   .header-tools .demo { display:none }
