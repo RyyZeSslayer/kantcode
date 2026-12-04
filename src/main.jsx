@@ -21,6 +21,7 @@ const restricted=new Set(['supervision','access','letters']);
 
 function Brand(){return <div className="brand"><b className="brand-mark">Ж</b>ЖКХ Pulse</div>;}
 const themeKey='pulse.theme';
+const rgbChannels=['--rgb-page','--rgb-panel','--rgb-control','--rgb-accent'];
 const themes=[
   ['light','Светлая тема','sun'],
   ['dark','Тёмная тема','moon'],
@@ -28,7 +29,7 @@ const themes=[
 ];
 function ThemeSwitch({value,onChange}){
   return <div className="theme-switch" role="group" aria-label="Тема оформления">
-    {themes.map(([mode,label,icon])=><button key={mode} type="button" aria-label={label} title={label}
+    {themes.map(([mode,label,icon])=><button key={mode} type="button" aria-label={label} title={mode==='rgb'?'RGB-тема · быстрая смена цветов':label}
       aria-pressed={mode===value} onClick={()=>onChange(mode)}>
       {icon?<Icon name={icon}/>:<span className="rgb-symbol" aria-hidden="true"/>}
     </button>)}
@@ -109,7 +110,11 @@ function App(){
     const saved=localStorage.getItem(themeKey);
     return themes.some(([mode])=>mode===saved)?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
   });
-  const theme=<ThemeSwitch value={themeMode} onChange={setThemeMode}/>;
+  const [rgbRequested,setRgbRequested]=useState(false);
+  const theme=<ThemeSwitch value={themeMode} onChange={mode=>{
+    setRgbRequested(mode==='rgb');
+    setThemeMode(mode);
+  }}/>;
   React.useLayoutEffect(()=>{
     document.documentElement.dataset.theme=themeMode;
     localStorage.setItem(themeKey,themeMode);
@@ -119,26 +124,29 @@ function App(){
     const root=document.documentElement;
     const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
     let timer;
-    const updateColor=()=>root.style.setProperty('--rgb-hue',String(Math.floor(Math.random()*360)));
+    const clearColors=()=>rgbChannels.forEach(channel=>root.style.removeProperty(channel));
+    const updateColor=()=>rgbChannels.forEach(channel=>root.style.setProperty(channel,String(Math.floor(Math.random()*360))));
     function sync(){
       clearInterval(timer);
-      if(reducedMotion.matches){
-        root.style.removeProperty('--rgb-hue');
+      if(reducedMotion.matches&&!rgbRequested){
+        clearColors();
       }else if(!document.hidden){
         updateColor();
         timer=setInterval(updateColor,10);
       }
     }
     sync();
-    reducedMotion.addEventListener('change',sync);
+    if(reducedMotion.addEventListener)reducedMotion.addEventListener('change',sync);
+    else reducedMotion.addListener(sync);
     document.addEventListener('visibilitychange',sync);
     return ()=>{
       clearInterval(timer);
-      reducedMotion.removeEventListener('change',sync);
+      if(reducedMotion.removeEventListener)reducedMotion.removeEventListener('change',sync);
+      else reducedMotion.removeListener(sync);
       document.removeEventListener('visibilitychange',sync);
-      root.style.removeProperty('--rgb-hue');
+      clearColors();
     };
-  },[themeMode]);
+  },[themeMode,rgbRequested]);
   if(!signed)return <Login theme={theme} onLogin={login=>{sessionStorage.setItem(sessionKey,login);setSigned(true);}}/>;
   return <Workspace theme={theme} logout={()=>{sessionStorage.removeItem(sessionKey);location.hash='';setSigned(false);document.title='Вход · ЖКХ Pulse';}}/>;
 }
