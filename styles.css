@@ -481,22 +481,27 @@ section.dashboard { background:transparent;border:0;padding:0 }
 @property --rgb-bg {
   syntax:"<color>";
   inherits:true;
-  initial-value:#372147;
+  initial-value:#4b438d;
 }
 :root[data-theme="rgb"] {
   --canvas:var(--rgb-bg);
   --rail-bg:color-mix(in srgb,var(--rgb-bg) 64%,#101826);
-  animation:rgb-background 16s linear infinite;
+  animation:rgb-background 3.2s step-end infinite;
 }
 [data-theme="rgb"] .login-page {
   background:radial-gradient(ellipse at 85% 20%,#47549855,transparent 58%),var(--canvas)
 }
 @keyframes rgb-background {
-  0%,100% { --rgb-bg:#372147 }
-  20% { --rgb-bg:#4b2035 }
-  40% { --rgb-bg:#4a3421 }
-  60% { --rgb-bg:#1a4133 }
-  80% { --rgb-bg:#203d59 }
+  0%,100% { --rgb-bg:#4b438d }
+  7% { --rgb-bg:#1a6449 }
+  18% { --rgb-bg:#782f79 }
+  23% { --rgb-bg:#205d80 }
+  38% { --rgb-bg:#665321 }
+  46% { --rgb-bg:#20636b }
+  53% { --rgb-bg:#744335 }
+  69% { --rgb-bg:#205d80 }
+  75% { --rgb-bg:#782f79 }
+  88% { --rgb-bg:#1a6449 }
 }
 @media(prefers-reduced-motion:reduce){:root[data-theme="rgb"]{animation:none}}
 @media(max-width:380px){
