@@ -362,6 +362,112 @@
   .mrk-panel,.mrk details > summary,.mrk main table tbody tr {transition:none;}
   .mrk main .mrk-row:hover {transform:none;}
 }
+
+/* Responsive Android Chrome / iOS Safari improvements, keeping MRK behavior intact. */
+html { -webkit-text-size-adjust:100%; }
+body { min-width:0; }
+.shell.mrk {
+  width:100%;max-width:100%;
+  min-height:100vh;min-height:100dvh;overflow-x:clip;
+}
+.shell.mrk > header {
+  padding-top:max(10px,env(safe-area-inset-top,0px));
+  padding-left:max(12px,env(safe-area-inset-left,0px));
+  padding-right:max(12px,env(safe-area-inset-right,0px));
+}
+.shell.mrk main {
+  min-width:0;
+  padding-bottom:max(44px,calc(24px + env(safe-area-inset-bottom,0px)));
+}
+.mrk button,.mrk select,.mrk input,.mrk textarea {
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.mrk main :is(input,select,textarea) {font-size:16px;}
+.mrk :is(.mrk-actions,.mrk-tools,.mrk-cols,.mrk-panel,.mrk-list,.systemic-root) {min-width:0;}
+.mrk main table,.mrk .systemic-table {max-width:100%;}
+.mrk .systemic-map {min-width:0;}
+@media (hover:none) and (pointer:coarse) {
+  .mrk main .mrk-row:hover {transform:none;box-shadow:none;}
+  .mrk nav button,.mrk-tools button,.mrk main button {min-height:44px;}
+}
+@media (max-width:700px) {
+  .shell.mrk > header {
+    display:flex;flex-wrap:wrap;align-items:center;
+    gap:10px 8px;padding-bottom:12px;
+  }
+  .mrk > header .brand {flex:1 1 auto;min-width:0;font-size:clamp(19px,6vw,24px);}
+  .mrk > header .brand-mark {width:36px;height:36px;}
+  .mrk nav {
+    order:3;flex:1 0 100%;width:100%;max-width:100%;
+    display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+    scroll-snap-type:x proximity;scrollbar-width:none;
+    padding:4px;gap:4px;
+  }
+  .mrk nav::-webkit-scrollbar {display:none;}
+  .mrk nav button {
+    flex:0 0 auto;min-height:44px;
+    padding:10px 14px;white-space:nowrap;scroll-snap-align:start;
+  }
+  .mrk-tools {
+    order:2;margin-left:auto;max-width:100%;
+    display:flex;justify-content:flex-end;gap:6px;
+  }
+  .mrk-tools > button,.mrk-tools select {
+    min-height:44px;max-width:min(64vw,220px);
+    font-size:13px;padding:8px 10px;
+  }
+  .mrk-tools .theme-switch {flex-shrink:0;}
+  .mrk-tools .theme-switch button {min-width:38px;min-height:38px;}
+  .mrk main {padding:18px 14px max(36px,env(safe-area-inset-bottom,0px));}
+  .mrk main h1 {font-size:clamp(25px,7.4vw,34px);overflow-wrap:anywhere;}
+  .mrk main section,.mrk-panel {min-width:0;padding:16px;border-radius:13px;}
+  .mrk .mrk-actions {display:flex;flex-wrap:wrap;gap:8px;}
+  .mrk main .mrk-actions > button {min-height:44px;max-width:100%;}
+  .mrk .mrk-actions input[type="search"] {
+    width:100%;flex:1 1 100%;max-width:100%;
+  }
+  .mrk main .mrk-row {
+    display:flex;flex-wrap:wrap;align-items:flex-start;
+    padding:13px;gap:9px;min-width:0;
+  }
+  .mrk main .mrk-row span:first-child {flex:1 0 100%;min-width:0;}
+  .mrk main .mrk-row > small {font-size:12px;}
+  .mrk main .mrk-alerts {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
+  .mrk main .mrk-alerts button {width:100%;min-height:54px;}
+  .mrk .mrk-cols {grid-template-columns:minmax(0,1fr);gap:14px;}
+  .mrk-month {gap:3px;}
+  .mrk-month small {padding:5px 1px;font-size:11px;}
+  .mrk main .mrk-month button {
+    min-width:0;min-height:42px;
+    font-size:12px;padding:4px 1px;border-radius:8px;
+  }
+  .mrk main table {table-layout:auto;}
+  .mrk main table th,.mrk main table td {
+    font-size:13px;overflow-wrap:anywhere;
+  }
+  .mrk main .systemic-controls {
+    display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;
+  }
+  .mrk .systemic-controls label,.mrk .systemic-controls :is(input,select) {width:100%;min-width:0;}
+  .mrk .systemic-table-wrap {overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .mrk .systemic-map {height:clamp(310px,55dvh,540px);}
+}
+@media (max-width:420px) {
+  .shell.mrk > header {gap:8px 6px;}
+  .mrk > header .brand {flex-basis:100%;}
+  .mrk-tools {order:2;width:100%;justify-content:space-between;}
+  .mrk-tools select {flex:1 1 130px;min-width:0;max-width:100%;}
+  .mrk-tools > button {white-space:normal;}
+  .mrk nav {order:3;}
+  .mrk main {padding-inline:10px;}
+  .mrk main section,.mrk-panel {padding:13px;}
+  .mrk .mrk-actions > button {flex:1 1 auto;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .mrk nav {scroll-behavior:auto;}
+}
 </style>
 </head><body style="margin:0"><div id="root"></div><script type="module">function demoStorage(name) {
   try {
