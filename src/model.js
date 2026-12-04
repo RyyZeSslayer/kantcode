@@ -1,3 +1,4 @@
+import {addInspectorPractice} from './inspectorPractice.js';
 import {addInspectorCases} from './supervision.js';
 import {profiles,classify,makeSteps,nextStep,workingDue,monthLimit} from './serviceTimes.js';
 import {addDemoCases} from './demoCases.js';
@@ -45,6 +46,8 @@ function loadDemo() {
     addDemoCases(db,Date.parse(initialDate)+elapsed,archiveTime,true);
     localStorage.setItem(storageKey,JSON.stringify(db));
   }
+  const demoNow=Date.parse(initialDate)+(db.startedAt?Math.max(0,Date.now()-db.startedAt):0);
+  if(addInspectorPractice(db,demoNow))localStorage.setItem(storageKey,JSON.stringify(db));
   for(const p of db.problems){
     if(p.visitPlannedAt&&!p.visitAt&&!p.inspections?.length&&p.reports?.filter(r=>r.revision).length>=3){
       delete p.visitPlannedAt;

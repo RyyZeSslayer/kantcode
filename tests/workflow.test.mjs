@@ -110,3 +110,14 @@ test('Дополнительные демодела дают разные сро
   assert.deepEqual(db.problems.filter(p=>p.status==='review').map(p=>stageOf(p,clock)),
     ['received','report','revision','scheduled','result']);
 });
+
+test('Инспектор может пройти обе ветки проверки отчёта, выезда и повторного осмотра',async()=>{
+  const {addInspectorPractice}=await import('../src/inspectorPractice.js');
+  const {stageOf,inspectorQueueOf}=await import('../src/supervision.js');
+  const db={problems:[],events:[]},clock='2026-12-03T09:00:00Z';
+  assert.equal(addInspectorPractice(db,Date.parse(clock)),true);
+  assert.equal(addInspectorPractice(db,Date.parse(clock)),false);
+  assert.deepEqual(db.problems.map(p=>stageOf(p,clock)),['received','received','investigating','report','report','revision','schedule','schedule','scheduled','result','result','followup']);
+  assert.equal(db.problems.filter(p=>inspectorQueueOf(p)==='schedule').length,3);
+  assert.equal(db.problems.find(p=>p.title==='Перебои горячей воды').messages.length,3);
+});
