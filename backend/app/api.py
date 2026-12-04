@@ -359,3 +359,8 @@ def get_group_appeals(group_id: int,
     if rows is None:
         raise HTTPException(404, 'Group not found. Refresh the groups list.', headers=HEADERS)
     return group_page_response(rows, total, page, page_size)
+
+
+# Independent systemic analytics; old ranking and grouping routes are unchanged.
+from app.systemic_api import router as systemic_router
+router.include_router(systemic_router)

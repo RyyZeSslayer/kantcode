@@ -4,8 +4,9 @@ import {AddressSearch} from './AddressSearch.jsx';
 import {RegisterAppeal} from './ServicePlan.jsx';
 import {Problems} from './Problems.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
+import {SystemicStatistics} from './SystemicStatistics.jsx';
 import React,{useState} from 'react';
-import {deadlineLevel,deadlineLabels,state,complaintSpikes,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,addressKey,formatDate,normalize,logEvent,save,afterDays} from './model.js';
+import {deadlineLevel,deadlineLabels,state,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,addressKey,formatDate,normalize,logEvent,save,afterDays} from './model.js';
 import {Heading,Panel,Link,Metrics,Table,Badge,Timeline} from './ui.jsx';
 
 export function Overview({initialStatus,initialSlide=0}) {
