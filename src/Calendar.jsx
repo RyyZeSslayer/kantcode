@@ -11,14 +11,14 @@ const dayLabel=new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeZone:'UTC'}
 const timeLabel=new Intl.DateTimeFormat('ru-RU',{timeZone:region,hour:'2-digit',minute:'2-digit'});
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 
-export function VisitCalendar(){
-  const today=localDay.format(new Date(state.clock));
+export function VisitCalendar({demo=true}){
+  const today=localDay.format(demo?new Date(state.clock):new Date());
   const [month,setMonth]=useState(today.slice(0,7));
   const [selected,setSelected]=useState('');
   const first=new Date(month+'-01T00:00:00Z');
   const start=(first.getUTCDay()+6)%7;
   const last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
-  const problems=visibleProblems();
+  const problems=demo?visibleProblems():[];
   const unscheduled=problems.filter(p=>inspectorQueueOf(p)==='schedule').sort(byCasePriority);
   const visits=problems.filter(p=>p.visitAt&&inspectorQueueOf(p)==='work')
     .map(p=>({p,day:localDay.format(new Date(p.visitAt))}))

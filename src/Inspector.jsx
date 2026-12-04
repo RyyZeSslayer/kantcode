@@ -2,8 +2,9 @@ import {AddressSearch} from './AddressSearch.jsx';
 import React,{useState} from 'react';
 import {compareInspectorCases,inspectorQueues,inspectorQueueOf,stageOf} from './supervision.js';
 import {state,visibleProblems,address,normalize} from './model.js';
-import {Heading,Panel,Table,Link,PriorityBadge,Metrics} from './ui.jsx';
+import {Heading,Panel,Table,Link,PriorityBadge} from './ui.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
+import {RegisterList,registerCount} from './SupervisionRegister.jsx';
 
 const actionLabels={
   received:'Рассмотреть дело',
@@ -26,14 +27,23 @@ function CaseQueue({cases,title='Очередь дел'}){
     ])} empty="В этой очереди пока нет дел."/></Panel>;
 }
 
-export function InspectorHome(){
-  const cases=visibleProblems();
-  const items=Object.entries(inspectorQueues).map(([key,[label,tone]])=>[
-    label,cases.filter(p=>inspectorQueueOf(p)===key).length,null,key==='archive'?'archive':'supervision?status='+key,tone
-  ]);
-  const next=cases.filter(p=>p.status==='review').sort((a,b)=>compareInspectorCases(a,b,state.clock)).slice(0,5);
-  return <><Heading title="Главная" sub="Жилищный надзор"/><Metrics items={items}/>
-    <CaseQueue cases={next} title="Ближайшие действия"/>
+export function InspectorHome({demo}){
+  const [queue,setQueue]=useState(demo?'work':'archive');
+  const cases=demo?visibleProblems():[];
+  const selected=cases.filter(p=>inspectorQueueOf(p)===queue).sort((a,b)=>compareInspectorCases(a,b,state.clock));
+  return <><Heading title="Главная" sub={demo?'Жилищный надзор · демо':'Жилищный надзор · реестр протоколов'}/>
+    <div className="metrics inspector-queues" role="group" aria-label="Очереди дел">
+      {Object.entries(inspectorQueues).map(([key,[label,tone]])=>{
+        const count=!demo&&key==='archive'?registerCount:cases.filter(p=>inspectorQueueOf(p)===key).length;
+        return <button key={key} type="button" className="queue-button" aria-pressed={key===queue}
+          aria-controls="inspector-queue-list" onClick={()=>setQueue(key)}>
+          <span className={'badge '+tone}>{label}</span><b>{count.toLocaleString('ru-RU')}</b>
+        </button>;
+      })}
+    </div>
+    <div id="inspector-queue-list">
+      {!demo&&queue==='archive'?<RegisterList/>:<CaseQueue cases={selected} title={inspectorQueues[queue][0]}/>}
+    </div>
   </>;
 }
 
@@ -54,7 +64,7 @@ export function Supervision({initialStatus}){
 
 export function InspectorGuide(){
   return <><Heading title="Справка инспектора"/><Panel title="Разделы кабинета"><Table cols={['Раздел','Возможности']} rows={[
-    ['Главная','Под счётчиками видны ближайшие действия. Нажмите на счётчик, чтобы открыть соответствующий список.'],
+    ['Главная','Нажмите на счётчик, чтобы переключить список дел прямо под ним.'],
     ['Надзор','Критические дела идут первыми. Далее идут дела, где нужно внести результат выезда или проверить отчёт, и остальные.'],
     ['Календарь','Красным отмечены критические выезды, жёлтым — повышенный приоритет, зелёным — обычный. Если на день назначено несколько выездов, дата получает цвет высшего приоритета.'],
     ['Письма','Отправка запросов и вложений в кабинет УК. Готовое сообщение доступно прямо в карточке.'],

@@ -504,3 +504,19 @@ section.dashboard { background:transparent;border:0;padding:0 }
 .case-list a { font-weight:650 }
 .message-actions { margin-bottom:14px }
 .message-actions p { flex-basis:100%;margin:0;color:var(--muted) }
+
+.inspector-queues .queue-button {
+  display:grid;align-content:start;justify-items:start;gap:6px;min-height:110px;
+  padding:13px 15px;border:0;border-radius:0;text-align:left;background:var(--surface);color:var(--ink)
+}
+.inspector-queues .queue-button .badge { white-space:normal }
+.inspector-queues .queue-button:hover { background:var(--soft) }
+.inspector-queues .queue-button[aria-pressed=true] {
+  background:var(--selected);box-shadow:inset 0 -3px var(--focus)
+}
+.inspector-queues .queue-button:focus-visible { outline-offset:-4px }
+.register-filters { margin:0 0 16px }
+.register-pager { display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px }
+.source-switch { display:flex;gap:2px;flex-shrink:0;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--soft) }
+.source-switch button { padding:5px 8px;border:0;border-radius:5px;background:transparent;color:var(--ink);font-weight:650 }
+.source-switch button[aria-pressed=true] { background:var(--selected);color:var(--on-selected) }
