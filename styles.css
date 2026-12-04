@@ -520,3 +520,18 @@ section.dashboard { background:transparent;border:0;padding:0 }
 .source-switch { display:flex;gap:2px;flex-shrink:0;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--soft) }
 .source-switch button { padding:5px 8px;border:0;border-radius:5px;background:transparent;color:var(--ink);font-weight:650 }
 .source-switch button[aria-pressed=true] { background:var(--selected);color:var(--on-selected) }
+
+.register-filters > input[type="search"] { width:min(100%, 22rem) }
+.register-filters > .register-date { min-height:42px;padding:5px 10px;justify-content:space-between }
+.register-filters > .register-date input { min-width:0 }
+.register-case-link { padding:0;border:0;background:transparent;color:var(--teal);font:inherit;font-weight:650;text-align:left;text-decoration:underline;text-underline-offset:2px }
+.register-case {
+  width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;
+  padding:clamp(16px,4vw,24px);background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);border-radius:var(--panel-radius);overflow-wrap:anywhere
+}
+.register-case::backdrop { background:rgb(8 17 26 / 60%) }
+.register-case-header { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap }
+.register-case-header h2,.register-case dl { margin:0 }
+.register-case dt { margin-top:14px;color:var(--muted);font-size:13px;font-weight:650 }
+.register-case dd { margin:4px 0 0 }
