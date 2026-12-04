@@ -16,8 +16,8 @@ export function Link({to, id, children, button=false}) {
 export function Heading({title, sub, children, id}) {
   return <div className="page-head"><div><h1 id={id} tabIndex={id?-1:undefined}>{title}</h1><p className="subtitle">{sub}</p></div>{children}</div>;
 }
-export function Panel({title, sub, children}) {
-  return <section><h2>{title}</h2>{sub && <p className="hint">{sub}</p>}{children}</section>;
+export function Panel({title, sub, children, className}) {
+  return <section className={className}><h2>{title}</h2>{sub && <p className="hint">{sub}</p>}{children}</section>;
 }
 export function Badge({p}) {
   if(isInspector()&&(p.status==='review'||p.escalatedAt)){
@@ -26,13 +26,13 @@ export function Badge({p}) {
   }
   return <span className={'badge '+p.status}>{statuses[p.status]}</span>; }
 export function Table({cols, rows, rowClasses=[], empty='Записей нет.'}) {
-  return <><table className="grid-table"><thead><tr>{cols.map(c=><th key={c} scope="col" data-label={c}>{c}</th>)}</tr></thead>
-  <tbody>{rows.map((row,i)=><tr key={i} className={rowClasses[i]}>{row.map((cell,j)=><td key={cols[j]} data-label={cols[j]}>{cell}</td>)}</tr>)}</tbody></table>
+  return <><div className="table-frame"><table className="grid-table"><thead><tr>{cols.map(c=><th key={c} scope="col" data-label={c}>{c}</th>)}</tr></thead>
+  <tbody>{rows.map((row,i)=><tr key={i} className={rowClasses[i]}>{row.map((cell,j)=><td key={cols[j]} data-label={cols[j]}>{cell}</td>)}</tr>)}</tbody></table></div>
   {!rows.length && <p role="status" className="hint">{empty}</p>}</>;
 }
 export function Timeline({events}) {
   return events.length?<ul className="timeline">{events.map((e,i)=><li key={i}><time>{formatDate(e.time,true)}</time><span>{e.description}</span></li>)}</ul>:<p className="hint">Событий пока нет.</p>;
 }
 export function Metrics({items}) {
-  return <div className="metrics">{items.map(([label,count,note,to])=><Link key={label} to={to}><span>{label}</span><b>{count}</b><small>{note}</small></Link>)}</div>;
+  return <div className="metrics">{items.map(([label,count,note,to,tone])=><Link key={label} to={to}><span className={tone?'badge '+tone:undefined}>{label}</span><b>{count}</b><small>{note}</small></Link>)}</div>;
 }

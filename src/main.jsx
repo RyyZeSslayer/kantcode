@@ -86,12 +86,15 @@ function Workspace({logout,theme}){
   <aside className={'sidebar'+(menu?' open':'')} id="sidebar"><Brand/><div className="workspace">Рабочее пространство</div>
   <nav aria-label="Рабочие разделы">{accessible.map(([k,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'home':key)?'page':undefined}><Icon name={k}/><span>{label}</span></a>)}</nav>
   <footer>Калининградская область</footer></aside>
-  <div className="shell" data-role={role()}><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumb">Рабочая панель <span>/</span> {title}</div>
+  <div className="shell" data-role={role()}><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumb">Рабочая панель <span>/</span> <strong>{title}</strong></div>
     <div className="header-tools"><span className="demo">Данные для демо</span>
       {theme}<Notifications cases={cases}/><AccountMark inspector={inspector}/><button className="logout" onClick={logout}>Выйти</button>
     </div>
   </header>
-  <main><div id="view">{visits.some(c=>key!=='problem'||c.id!==id)&&<section aria-label="Уведомления о проверках"><h2>Выездные проверки</h2>{visits.filter(c=>key!=='problem'||c.id!==id).map(c=><p key={c.id}><a href={'#problem/'+c.id}>{c.title} · ул. {c.street}, {c.house}</a> — {c.visitAt?appointmentNotice(c):'требуется назначить дату и время' }</p>)}</section>}{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем <Icon name="arrow"/></a></section>:<Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+initialStatus} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
+  <main><div id="view">{visits.some(c=>key!=='problem'||c.id!==id)&&<details className="visit-notice">
+    <summary>Выездные проверки <span>{visits.filter(c=>key!=='problem'||c.id!==id).length}</span></summary>
+    {visits.filter(c=>key!=='problem'||c.id!==id).map(c=><p key={c.id}><a href={'#problem/'+c.id}>{c.title} · ул. {c.street}, {c.house}</a> — {c.visitAt?appointmentNotice(c):'требуется назначить дату и время'}</p>)}
+  </details>}{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем <Icon name="arrow"/></a></section>:<Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+initialStatus} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
 }
 function App(){
   const [signed,setSigned]=useState(()=>Object.keys(accounts).includes(sessionStorage.getItem(sessionKey)));

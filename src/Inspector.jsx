@@ -7,7 +7,7 @@ import {FilterPicker} from './FilterPicker.jsx';
 
 export function InspectorHome(){
   const cases=visibleProblems();
-  return <><Heading title="Главная" sub="Жилищный надзор · дела по этапам проверки"/><Metrics items={Object.entries(stages).map(([key,[label,note]])=>[label,cases.filter(p=>stageOf(p,state.clock)===key).length,note,'supervision?status='+key] )}/><Panel title="Группы обращений"><Table cols={['№','Проблема и адрес','Обращения','Последнее','Статус']} rows={cases.filter(p=>p.status==='review').sort((a,b)=>b.messages[0].date.localeCompare(a.messages[0].date)).map(p=>[<Link to="problem" id={p.id}>{p.id}</Link>,<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,p.messages.length,formatDate(p.messages[0].date),<Badge p={p}/>])}/></Panel></>;
+  return <><Heading title="Главная" sub="Жилищный надзор · дела по этапам проверки"/><Metrics items={Object.entries(stages).map(([key,[label,note,tone]])=>[label,cases.filter(p=>stageOf(p,state.clock)===key).length,note,'supervision?status='+key,tone] )}/><Panel className="table-panel" title="Группы обращений"><Table cols={['№','Проблема и адрес','Обращения','Последнее','Статус']} rows={cases.filter(p=>p.status==='review').sort((a,b)=>b.messages[0].date.localeCompare(a.messages[0].date)).map(p=>[<Link to="problem" id={p.id}>{p.id}</Link>,<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,p.messages.length,formatDate(p.messages[0].date),<Badge p={p}/>])}/></Panel></>;
 }
 export function Supervision({initialStatus}){
   const [filter,setFilter]=useState(stages[initialStatus]?initialStatus:''),[query,setQuery]=useState('');
@@ -17,8 +17,8 @@ export function Supervision({initialStatus}){
   });
   const cases=stageCases.filter(p=>normalize([p.id,address(p),p.title,p.reason].join(' ')).includes(normalize(query.trim())));
   return <><Heading title="Дела жилищного надзора" sub="Откройте карточку, чтобы рассмотреть обращение, проверить отчёт или оформить результат осмотра."/>
-    <Panel title="Фильтры"><div className="filters"><AddressSearch label="Поиск дела" placeholder="Номер, адрес или тема" value={query} onChange={setQuery} options={stageCases.map(address)}/><FilterPicker label="Этап надзора" value={filter} onChange={setFilter} options={ [['','Все открытые дела'],...Object.entries(stages).map(([k,[v]])=>[k,v])] }/></div></Panel>
-    <Panel title="Очередь инспектора"><Table cols={['Дело','Основание передачи','Этап надзора','Следующее действие']} rows={cases.map(p=>[<Link to="problem" id={p.id}>{p.id} · {p.title} · {address(p)}</Link>,p.reason,<Badge p={p}/>,stages[stageOf(p,state.clock)][1]])} empty="Дел по выбранным условиям нет."/></Panel></>;
+    <Panel title="Фильтры" className="compact-filters"><div className="filters"><AddressSearch label="Поиск дела" placeholder="Номер, адрес или тема" value={query} onChange={setQuery} options={stageCases.map(address)}/><FilterPicker label="Этап надзора" value={filter} onChange={setFilter} options={ [['','Все открытые дела'],...Object.entries(stages).map(([k,[v]])=>[k,v])] }/></div></Panel>
+    <Panel className="table-panel" title="Очередь инспектора"><Table cols={['Дело','Основание передачи','Этап надзора','Следующее действие']} rows={cases.map(p=>[<Link to="problem" id={p.id}>{p.id} · {p.title} · {address(p)}</Link>,p.reason,<Badge p={p}/>,stages[stageOf(p,state.clock)][1]])} empty="Дел по выбранным условиям нет."/></Panel></>;
 }
 export function InspectorGuide(){
   return <><Heading title="Справка инспектора" sub="Работа в демонстрационном кабинете жилищного надзора."/><Panel title="Разделы кабинета"><Table cols={['Раздел','Возможности']} rows={[

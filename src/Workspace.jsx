@@ -17,10 +17,10 @@ export function Overview({initialStatus,initialSlide=0}) {
   return <><Heading title="Главная" sub={cases.length+' проблем · '+cases.reduce((n,p)=>n+p.messages.length,0)+' обращений · домов: '+new Set(cases.map(address)).size}/>
   <section className="dashboard"><div className="dashboard-controls"><div role="group" aria-label="Страницы дашборда">{panels.map((label,i)=><button type="button" aria-pressed={slide===i} key={label} onClick={()=>setSlide(i)}>{label}</button>)}</div><div><button type="button" aria-label="Предыдущая страница дашборда" onClick={()=>setSlide(1-slide)}><Icon name="left"/></button><button type="button" aria-label="Следующая страница дашборда" onClick={()=>setSlide(1-slide)}><Icon name="right"/></button></div></div>
   {slide===0?<Metrics items={[
-    ['В ожидании',cases.filter(p=>p.status==='pending').length,'УК ещё не приняла задачу','home?status=pending'],
-    ['В работе',working.length,'Задачи, принятые УК','home?status=work'],
-    ['Решено',visibleProblems().filter(p=>!activeProblem(p)&&!p.archivedAt).length,'До переноса в архив','home?status=closed'],
-    ['В надзоре',queue.length,'Передано в ЖКХ','home?status=review']]}/>:
+    ['В ожидании',cases.filter(p=>p.status==='pending').length,'УК ещё не приняла задачу','home?status=pending','pending'],
+    ['В работе',working.length,'Задачи, принятые УК','home?status=work','work'],
+    ['Решено',visibleProblems().filter(p=>!activeProblem(p)&&!p.archivedAt).length,'До переноса в архив','home?status=closed','closed'],
+    ['В надзоре',queue.length,'Передано в ЖКХ','home?status=review','review']]}/>:
   <Panel title="Ближайшие сроки"><Table rowClasses={deadlines.map(p=>deadlineLevel(p))} cols={['Задача','Срок','Статус']} rows={deadlines.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,<>{formatDate(p.deadline,true)}<small className="time-note">{deadlineLabels[deadlineLevel(p)]}</small></>,<Badge p={p}/>])}/>{allDeadlines.length>10&&<button className="secondary" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Свернуть':'Смотреть больше'}</button>}</Panel>
   }</section>
   {!isInspector()&&<RegisterAppeal/>}
@@ -32,12 +32,12 @@ export function Statistics(){
   const matching=problems.filter(p=>normalize(address(p)).includes(normalize(query.trim())));
   const cases=matching.filter(p=>activeProblem(p)&&(!scope||p.status===scope));
   return <><Heading title="Статистика"/>
-  <Panel title="Фильтры"><div className="filters">
+  <Panel title="Фильтры" className="compact-filters"><div className="filters">
     <AddressSearch label="Поиск по адресу" value={query} onChange={setQuery} options={problems.map(address)}/>
     {(query||scope)&&<button className="secondary" onClick={()=>{setQuery('');setScope('');}}>Сбросить фильтры</button>}
   </div></Panel>
   <Panel title="Дома с резким ростом жалоб" sub="От трёх жалоб за последние семь дней при росте вдвое относительно среднего за неделю в предыдущие 28 дней."><Table cols={['Адрес','За 7 дней','Среднее за неделю ранее']} rows={complaintSpikes(matching).map(h=>[h.label,h.recent,(h.previous/4).toLocaleString('ru-RU')])} empty="Домов с таким ростом жалоб нет."/></Panel>
-  <Panel title="Обращения по домам"><div className="filters"><FilterPicker label="Статус обращений по домам" value={scope} onChange={setScope} options={ [['','Все активные'],['pending','В ожидании'],['work','В работе']] }/></div><Table cols={['Адрес','Проблемы','Обращения','В надзоре']} rows={[...new Set(cases.map(address))].map(a=>{const group=cases.filter(p=>address(p)===a);return [<Link to="houses" id={group[0].id}>{a}</Link>,group.length,group.reduce((n,p)=>n+p.messages.length,0),group.filter(p=>p.status==='review').length]})} empty="По выбранным фильтрам обращений нет."/></Panel>
+  <Panel className="table-panel" title="Обращения по домам"><div className="filters"><FilterPicker label="Статус обращений по домам" value={scope} onChange={setScope} options={ [['','Все активные'],['pending','В ожидании'],['work','В работе']] }/></div><Table cols={['Адрес','Проблемы','Обращения','В надзоре']} rows={[...new Set(cases.map(address))].map(a=>{const group=cases.filter(p=>address(p)===a);return [<Link to="houses" id={group[0].id}>{a}</Link>,group.length,group.reduce((n,p)=>n+p.messages.length,0),group.filter(p=>p.status==='review').length]})} empty="По выбранным фильтрам обращений нет."/></Panel>
 </>;
 }
 export function Houses({p}) {
@@ -63,7 +63,7 @@ export function Journal() {
     const day=from||to?calendar.format(Date.parse(e.time)):'';
     return (!from||day>=from)&&(!to||day<=to)&&(!type||e.type===type)&&normalize(query).split(/\s+/).every(word=>key.includes(word));
   });
-  return <><Heading title="История действий" sub="История обращений, действий УК и передачи карточек в надзор."/><Panel title="События"><div className="filters">
+  return <><Heading title="История действий" sub="История обращений, действий УК и передачи карточек в надзор."/><Panel className="table-panel" title="События"><div className="filters">
   <input type="search" aria-label="Поиск по номеру карточки или адресу" placeholder="Поиск по номеру или адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
   <FilterPicker label="Тип события" value={type} onChange={setType} options={ [['','Все типы событий'],...[...new Set(history.map(e=>e.type))].map(t=>[t,t])] }/>
   <label className="date-filter">С <input type="date" aria-label="Дата начала" value={from} max={to||undefined} onChange={e=>setFrom(e.target.value)}/></label>

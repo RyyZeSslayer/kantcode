@@ -21,7 +21,7 @@ export function Archive(){
   const matches=records.filter(r=>(!year||r.year===year)&&(!season||r.season===season));
   return <><Heading title="Архив решённых задач" sub="Через три календарных месяца после закрытия задача переходит в архив."/>
     <Panel title="Период решения"><div className="filters"><FilterPicker label="Год" value={year} onChange={setYear} options={ [['','Все годы'],...years.map(y=>[y,y])] }/><FilterPicker label="Сезон" value={season} onChange={setSeason} options={ [['','Все сезоны'],...seasons.map(s=>[s,s])] }/></div></Panel>
-    <Panel title="Архивные задачи"><Table cols={['Проблема','Адрес','Решено','В архиве с']} rows={matches.map(({p,resolved})=>[<Link to="problem" id={p.id}>{p.id} · {p.title}</Link>,address(p),formatDate(resolved),formatDate(p.archivedAt)])} empty="За выбранный период задач нет."/></Panel></>;
+    <Panel className="table-panel" title="Архивные задачи"><Table cols={['Проблема','Адрес','Решено','В архиве с']} rows={matches.map(({p,resolved})=>[<Link to="problem" id={p.id}>{p.id} · {p.title}</Link>,address(p),formatDate(resolved),formatDate(p.archivedAt)])} empty="За выбранный период задач нет."/></Panel></>;
 }
 export function Problems({deadlines=false,initialStatus='',embedded=false}) {
   const [sort,setSort]=useState(deadlines?'deadline':'new');
@@ -40,18 +40,20 @@ export function Problems({deadlines=false,initialStatus='',embedded=false}) {
     return messages.length?[{...p,messages}]:[];
   }).sort((a,b)=>sort==='deadline'?byDeadline(a,b):(sort==='new'?-1:1)*a.messages[0].date.localeCompare(b.messages[0].date)||a.id.localeCompare(b.id));
   return <>{!embedded&&<Heading title={deadlines?'Ближайшие сроки':'Проблемы'} sub={deadlines?'Обращения за последние 30 дней · '+formatDate(window.start)+' — '+formatDate(window.end):'Сгруппированные обращения жителей по домам.'}/>}
-    <Panel title="Фильтры"><div className="filters"><input type="search" aria-label="Поиск по адресу" placeholder="Поиск по адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
+    <Panel title="Фильтры" className="compact-filters"><div className="filters"><input type="search" aria-label="Поиск по адресу" placeholder="Поиск по адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
     <FilterPicker label="Статус" value={status} onChange={setStatus} options={ [['','В ожидании и в работе'],...Object.entries(statuses).filter(([k])=>k!=='reported')] }/>
     <FilterPicker label="Категория" value={category} onChange={setCategory} options={ [['','Все категории'],...categories.map(c=>[c,c])] }/>
     <FilterPicker label="Сортировка" value={sort} onChange={setSort} options={[...(deadlines?[['deadline','По ближайшему сроку']]:[]),['new','Сначала новые'],['old','Сначала старые']]}/>
     <label className="date-filter">С<input type="date" value={from} min={deadlines?window.start:undefined} max={to|| (deadlines?window.end:undefined)} onChange={e=>setFrom(e.target.value)}/></label>
     <label className="date-filter">По<input type="date" value={to} min={from|| (deadlines?window.start:undefined)} max={deadlines?window.end:undefined} onChange={e=>setTo(e.target.value)}/></label></div></Panel>
-    <Panel title="Группы обращений" sub="Одна строка на проблему. Исходные сообщения доступны в карточке."><Table rowClasses={deadlines?matches.map(p=>deadlineLevel(p)):[]} cols={['№','Проблема и адрес','Обращения','Последнее','Статус','Срок']} rows={matches.map(p=>[<Link to="problem" id={p.id}>{p.id}</Link>,<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,p.messages.length,formatDate(p.messages[0].date),<Badge p={p}/>,formatDate(p.deadline)])} empty="По выбранным фильтрам обращений нет."/>
+    <Panel className="table-panel" title="Группы обращений" sub="Одна строка на проблему. Исходные сообщения доступны в карточке."><Table rowClasses={deadlines?matches.map(p=>deadlineLevel(p)):[]} cols={['№','Проблема и адрес','Обращения','Последнее','Статус','Срок']} rows={matches.map(p=>[<Link to="problem" id={p.id}>{p.id}</Link>,<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,p.messages.length,formatDate(p.messages[0].date),<Badge p={p}/>,formatDate(p.deadline)])} empty="По выбранным фильтрам обращений нет."/>
     {!matches.length&&<button className="secondary" onClick={()=>{setCategory('');setQuery('');setStatus('');setFrom('');setTo('');setSort(deadlines?'deadline':'new');}}>Сбросить фильтры</button>}</Panel></>;
 }
 export function Detail({p}) {
-  return <><Heading id="problem-heading" title={p.title} sub={p.id+' · Калининград, '+address(p)}>{isInspector()&&<Link to="letters" id={p.id} button>Подготовить письмо</Link>}</Heading>
-  {isInspector()&&stageOf(p,state.clock)==='received'&&<button id="problem-accept" className="btn" onClick={()=>{p.inspectorStartedAt=state.clock;logEvent(p,'Рассмотрение','Дело принято на рассмотрение','Инспектор');save();}}>Принять на рассмотрение</button>}
+  return <><Heading id="problem-heading" title={p.title} sub={p.id+' · Калининград, '+address(p)}>{isInspector()&&<div className="actions">
+    {stageOf(p,state.clock)==='received'&&<button id="problem-accept" className="btn" onClick={()=>{p.inspectorStartedAt=state.clock;logEvent(p,'Рассмотрение','Дело принято на рассмотрение','Инспектор');save();}}>Принять на рассмотрение</button>}
+    <Link to="letters" id={p.id} button>Подготовить письмо</Link>
+  </div>}</Heading>
   <div className={'notice '+(p.status==='review'?'alert':'')}><div><b>{p.reason||statuses[p.status]}</b><p>{p.messages[0].text}</p></div></div>
   <div className="columns"><Panel title="Связанные обращения"><Table cols={['Дата','Обезличенный текст','Источник']} rows={p.messages.map(m=>[formatDate(m.date),m.text,m.source])}/></Panel>
   <Panel title="Объект и обработка"><p>УК «Северный квартал»</p><p><Link to="houses" id={p.id}>{address(p)}</Link></p><Badge p={p}/><p>Срок: {formatDate(p.deadline,true)}</p></Panel></div>
