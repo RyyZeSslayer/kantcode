@@ -469,29 +469,17 @@ body { min-width:0; }
   .mrk nav {scroll-behavior:auto;}
 }
 
-/* Light theme: highlight the inspector selector background, not its text. */
-:root[data-theme="light"] .mrk-tools select {
-  color:#202020;
-  -webkit-text-fill-color:#202020;
-  background-color:#f5f3f1;
-  border-color:#cfc9c5;
-  color-scheme:light;
-}
+/* Keep inspector picker label white on hover in the light theme. */
+:root[data-theme="light"] .mrk-tools select,
 :root[data-theme="light"] .mrk-tools select:hover,
 :root[data-theme="light"] .mrk-tools select:focus,
 :root[data-theme="light"] .mrk-tools select:active {
-  color:#202020;
-  -webkit-text-fill-color:#202020;
-  background-color:#e6e1dd;
-  border-color:#b5a8a1;
+  color:#ffffff;
+  -webkit-text-fill-color:#ffffff;
 }
-:root[data-theme="light"] .mrk-tools select option {
-  color:#202020;
-  background-color:#ffffff;
-}
-:root[data-theme="light"] .mrk-tools select option:checked {
-  color:#202020;
-  background-color:#e6e1dd;
+:root[data-theme="light"] .mrk-tools select:hover {
+  background:#392929;
+  border-color:#d91f26;
 }
 </style>
 </head><body style="margin:0"><div id="root"></div><script type="module">function demoStorage(name) {
