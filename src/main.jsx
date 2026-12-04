@@ -114,6 +114,31 @@ function App(){
     document.documentElement.dataset.theme=themeMode;
     localStorage.setItem(themeKey,themeMode);
   },[themeMode]);
+  useEffect(()=>{
+    if(themeMode!=='rgb')return;
+    const root=document.documentElement;
+    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+    let timer;
+    const updateColor=()=>root.style.setProperty('--rgb-hue',String(Math.floor(Math.random()*360)));
+    function sync(){
+      clearInterval(timer);
+      if(reducedMotion.matches){
+        root.style.removeProperty('--rgb-hue');
+      }else if(!document.hidden){
+        updateColor();
+        timer=setInterval(updateColor,10);
+      }
+    }
+    sync();
+    reducedMotion.addEventListener('change',sync);
+    document.addEventListener('visibilitychange',sync);
+    return ()=>{
+      clearInterval(timer);
+      reducedMotion.removeEventListener('change',sync);
+      document.removeEventListener('visibilitychange',sync);
+      root.style.removeProperty('--rgb-hue');
+    };
+  },[themeMode]);
   if(!signed)return <Login theme={theme} onLogin={login=>{sessionStorage.setItem(sessionKey,login);setSigned(true);}}/>;
   return <Workspace theme={theme} logout={()=>{sessionStorage.removeItem(sessionKey);location.hash='';setSigned(false);document.title='Вход · ЖКХ Pulse';}}/>;
 }

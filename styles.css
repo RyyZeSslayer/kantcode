@@ -478,32 +478,47 @@ section.dashboard { background:transparent;border:0;padding:0 }
   width:16px;height:16px;border:1px solid currentColor;border-radius:50%;
   background:conic-gradient(#ff6578,#ffc465,#5de09a,#55b5ff,#bd84ff,#ff6578)
 }
-@property --rgb-bg {
-  syntax:"<color>";
-  inherits:true;
-  initial-value:#4b438d;
-}
 :root[data-theme="rgb"] {
-  --canvas:var(--rgb-bg);
-  --rail-bg:color-mix(in srgb,var(--rgb-bg) 64%,#101826);
-  animation:rgb-background 3.2s step-end infinite;
+  --rgb-hue:270;
+  --canvas:oklch(39% .105 var(--rgb-hue));
+  --surface:oklch(31% .085 calc(var(--rgb-hue) + 60));
+  --rgb-input:oklch(35% .095 calc(var(--rgb-hue) + 155));
+  --ink:oklch(96% .035 calc(var(--rgb-hue) + 180));
+  --muted:oklch(85% .045 calc(var(--rgb-hue) + 110));
+  --line:oklch(54% .1 calc(var(--rgb-hue) + 95));
+  --soft:oklch(37% .088 calc(var(--rgb-hue) + 125));
+  --teal:oklch(87% .095 calc(var(--rgb-hue) + 170));
+  --accent-fill:oklch(80% .105 calc(var(--rgb-hue) + 205));
+  --accent-hover:oklch(86% .105 calc(var(--rgb-hue) + 205));
+  --on-accent:oklch(22% .045 var(--rgb-hue));
+  --selected:oklch(41% .12 calc(var(--rgb-hue) + 235));
+  --on-selected:oklch(94% .04 calc(var(--rgb-hue) + 80));
+  --notice-bg:oklch(35% .10 calc(var(--rgb-hue) + 100));
+  --alert-bg:oklch(35% .10 calc(var(--rgb-hue) + 280));
+  --danger:oklch(87% .09 calc(var(--rgb-hue) + 285));
+  --focus:var(--teal);
+  --rail-bg:oklch(28% .085 calc(var(--rgb-hue) + 280));
+  --rail-hover:var(--soft);
+  --rail-selected:var(--selected);
+  --rail-ink:var(--ink);
+  --rail-muted:var(--muted);
+  --rail-accent:var(--teal);
+  --brand-bg:var(--accent-fill);
+  --badge-pending-bg:oklch(38% .1 calc(var(--rgb-hue) + 40));
+  --badge-work-bg:oklch(38% .1 calc(var(--rgb-hue) + 130));
+  --badge-closed-bg:oklch(38% .1 calc(var(--rgb-hue) + 220));
+  --badge-review-bg:oklch(38% .1 calc(var(--rgb-hue) + 310));
+  --badge-pending-ink:var(--ink);
+  --badge-work-ink:var(--ink);
+  --badge-closed-ink:var(--ink);
+  --badge-review-ink:var(--ink);
+  accent-color:var(--accent-fill)
 }
-[data-theme="rgb"] .login-page {
-  background:radial-gradient(ellipse at 85% 20%,#47549855,transparent 58%),var(--canvas)
+[data-theme="rgb"] :is(input,textarea,select,.picker,.logout,.bell-button,#menu,.secondary,.filters>.date-filter,.theme-switch) {
+  background-color:var(--rgb-input)
 }
-@keyframes rgb-background {
-  0%,100% { --rgb-bg:#4b438d }
-  7% { --rgb-bg:#1a6449 }
-  18% { --rgb-bg:#782f79 }
-  23% { --rgb-bg:#205d80 }
-  38% { --rgb-bg:#665321 }
-  46% { --rgb-bg:#20636b }
-  53% { --rgb-bg:#744335 }
-  69% { --rgb-bg:#205d80 }
-  75% { --rgb-bg:#782f79 }
-  88% { --rgb-bg:#1a6449 }
-}
-@media(prefers-reduced-motion:reduce){:root[data-theme="rgb"]{animation:none}}
+[data-theme="rgb"] .brand-mark { color:var(--on-accent) }
+[data-theme="rgb"] .rgb-symbol { background:var(--accent-fill);border-color:var(--focus) }
 @media(max-width:380px){
   .header-tools{gap:4px}
   .header-tools .logout,.header-tools .bell-button{padding-inline:7px}
