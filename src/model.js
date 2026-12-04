@@ -99,7 +99,11 @@ function save() {
 window.addEventListener('storage', event => {
   if (event.key === storageKey) { Object.assign(state, loadDemo()); notify(); }
 });
-function address(p) { return 'ул. ' + p.street + ', ' + p.house; }
+function address(p) {
+  const street=p.street.trim().replace(/^(?:(?:улица|ул)\s+|ул\.\s*)/iu,'');
+  const house=p.house.trim().replace(/^(?:(?:дом|д)\s+|д\.\s*)/iu,'');
+  return 'ул. '+street+', '+house;
+}
 function formatDate(value, time=false) {
   if(!value) return '—';
   return new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Kaliningrad',day:'2-digit',month:'short',...(time?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(value)).replaceAll('.','');
@@ -114,13 +118,16 @@ function logEvent(p,type,description,actor=organization) {
 function afterDays(days) { return new Date(Date.parse(state.clock)+days*86400000).toISOString(); }
 function normalize(value) { return value.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim(); }
 
-const liftBreakdownTitles=new Set(['лифт','поломка лифта','неисправность лифта','не работает лифт','лифт не работает','сломался лифт','лифт сломан']);
+export function addressKey(record){
+  return normalize(address(record));
+}
+
+const liftBreakdownTitles=new Set(['лифт','поломка лифта','неисправность лифта','лифт не работает','сломался лифт','лифт сломан']);
 function issueKey(record){
-  const street=normalize(record.street).replace(/^(?:ул|улица) /u,'');
-  const house=normalize(record.house).replace(/^(?:д|дом) /u,'');
   const title=normalize(record.title);
-  const lift=liftBreakdownTitles.has(title)||/застрял.*лифт|лифт.*застрял/.test(title);
-  return JSON.stringify([street,house,lift?'лифт':title]);
+  const lift=liftBreakdownTitles.has(title)||(/лифт/u.test(title)&&
+    /не работает|неработающ|поломк|неисправн|сломал|застрял|остановил/u.test(title));
+  return JSON.stringify([addressKey(record),lift?'лифт':title]);
 }
 
 // Demo dates start at the moment shown in Figma and advance with elapsed wall time.
@@ -303,8 +310,8 @@ export function complaintSpikes(problems){
   function count(p,date){
     const age=(today-Date.parse(date.slice(0,10)))/86400000;
     if(age<0||age>=35)return;
-    const label=address(p), key=normalize(label);
-    const house=houses.get(key)||{label,recent:0,previous:0};
+    const label=address(p), key=addressKey(p);
+    const house=houses.get(key)||{label,problemId:p.id,recent:0,previous:0};
     house[age<7?'recent':'previous']++;
     houses.set(key,house);
   }

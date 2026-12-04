@@ -43,8 +43,12 @@ function MySqlAppeals(){
   </section>;
 }
 
+const staticDemo=!import.meta.env.VITE_APPEALS_API_BASE&&
+  (location.protocol==='file:'||location.hostname.endsWith('.github.io'));
+
 function SupervisionScreen(props){
   const [view,setView]=useState('appeals');
+  if(staticDemo)return <Supervision {...props}/>;
   return <>
     <div role="group" aria-label="Раздел надзора" style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:16}}>
       <button type="button" className={view==='appeals'?'btn':'secondary'} aria-pressed={view==='appeals'} onClick={()=>setView('appeals')}>Обращения из MySQL</button>

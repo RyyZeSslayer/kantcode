@@ -1,3 +1,4 @@
+import {AddressSearch} from './AddressSearch.jsx';
 import {stageOf} from './supervision.js';
 import {ServicePlan} from './ServicePlan.jsx';
 import {WorkReport} from './WorkReport.jsx';
@@ -40,7 +41,7 @@ export function Problems({deadlines=false,initialStatus='',embedded=false}) {
     return messages.length?[{...p,messages}]:[];
   }).sort((a,b)=>sort==='deadline'?byDeadline(a,b):(sort==='new'?-1:1)*a.messages[0].date.localeCompare(b.messages[0].date)||a.id.localeCompare(b.id));
   return <>{!embedded&&<Heading title={deadlines?'Ближайшие сроки':'Проблемы'} sub={deadlines?'Обращения за последние 30 дней · '+formatDate(window.start)+' — '+formatDate(window.end):'Сгруппированные обращения жителей по домам.'}/>}
-    <Panel title="Фильтры" className="compact-filters"><div className="filters"><input type="search" aria-label="Поиск по адресу" placeholder="Поиск по адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
+    <Panel title="Фильтры" className="compact-filters"><div className="filters"><AddressSearch label="Поиск по адресу" value={query} onChange={setQuery} options={cases.map(address)}/>
     <FilterPicker label="Статус" value={status} onChange={setStatus} options={ [['','В ожидании и в работе'],...Object.entries(statuses).filter(([k])=>k!=='reported')] }/>
     <FilterPicker label="Категория" value={category} onChange={setCategory} options={ [['','Все категории'],...categories.map(c=>[c,c])] }/>
     <FilterPicker label="Сортировка" value={sort} onChange={setSort} options={[...(deadlines?[['deadline','По ближайшему сроку']]:[]),['new','Сначала новые'],['old','Сначала старые']]}/>
@@ -55,7 +56,7 @@ export function Detail({p}) {
     <Link to="letters" id={p.id} button>Подготовить письмо</Link>
   </div>}</Heading>
   <div className={'notice '+(p.status==='review'?'alert':'')}><div><b>{p.reason||statuses[p.status]}</b><p>{p.messages[0].text}</p></div></div>
-  <div className="columns"><Panel title="Связанные обращения"><Table cols={['Дата','Обезличенный текст','Источник']} rows={p.messages.map(m=>[formatDate(m.date),m.text,m.source])}/></Panel>
+  <div className="columns"><Panel title="Связанные обращения" sub={p.messages.length+' в этой карточке'}><Table cols={['Дата','Обезличенный текст','Источник']} rows={p.messages.map(m=>[formatDate(m.date),m.text,m.source])}/></Panel>
   <Panel title="Объект и обработка"><p>УК «Северный квартал»</p><p><Link to="houses" id={p.id}>{address(p)}</Link></p><Badge p={p}/><p>Срок: {formatDate(p.deadline,true)}</p></Panel></div>
   {['demo','inspector'].includes(role())&&<div id="problem-work" tabIndex={-1}><ServicePlan p={p}/><WorkReport p={p}/></div>}<Panel title="Хронология"><Timeline events={visibleEvents().filter(e=>e.id===p.id)}/></Panel></>;
 }

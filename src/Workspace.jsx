@@ -4,7 +4,7 @@ import {RegisterAppeal} from './ServicePlan.jsx';
 import {Problems} from './Problems.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
-import {deadlineLevel,deadlineLabels,state,complaintSpikes,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,formatDate,normalize,logEvent,save,afterDays} from './model.js';
+import {deadlineLevel,deadlineLabels,state,complaintSpikes,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,addressKey,formatDate,normalize,logEvent,save,afterDays} from './model.js';
 import {Heading,Panel,Link,Metrics,Table,Badge,Timeline} from './ui.jsx';
 
 export function Overview({initialStatus,initialSlide=0}) {
@@ -36,21 +36,27 @@ export function Statistics(){
     <AddressSearch label="Поиск по адресу" value={query} onChange={setQuery} options={problems.map(address)}/>
     {(query||scope)&&<button className="secondary" onClick={()=>{setQuery('');setScope('');}}>Сбросить фильтры</button>}
   </div></Panel>
-  <Panel title="Дома с резким ростом жалоб" sub="От трёх жалоб за последние семь дней при росте вдвое относительно среднего за неделю в предыдущие 28 дней."><Table cols={['Адрес','За 7 дней','Среднее за неделю ранее']} rows={complaintSpikes(matching).map(h=>[h.label,h.recent,(h.previous/4).toLocaleString('ru-RU')])} empty="Домов с таким ростом жалоб нет."/></Panel>
+  <Panel title="Дома с резким ростом жалоб" sub="От трёх жалоб за последние семь дней при росте вдвое относительно среднего за неделю в предыдущие 28 дней."><Table cols={['Адрес','За 7 дней','Среднее за неделю ранее']} rows={complaintSpikes(matching).map(h=>[<Link to="houses" id={h.problemId}>{h.label}</Link>,h.recent,(h.previous/4).toLocaleString('ru-RU')])} empty="Домов с таким ростом жалоб нет."/></Panel>
   <Panel className="table-panel" title="Обращения по домам"><div className="filters"><FilterPicker label="Статус обращений по домам" value={scope} onChange={setScope} options={ [['','Все активные'],['pending','В ожидании'],['work','В работе']] }/></div><Table cols={['Адрес','Проблемы','Обращения','В надзоре']} rows={[...new Set(cases.map(address))].map(a=>{const group=cases.filter(p=>address(p)===a);return [<Link to="houses" id={group[0].id}>{a}</Link>,group.length,group.reduce((n,p)=>n+p.messages.length,0),group.filter(p=>p.status==='review').length]})} empty="По выбранным фильтрам обращений нет."/></Panel>
 </>;
 }
 export function Houses({p}) {
   const [query,setQuery]=useState('');
-  const houses=[...new Map(visibleProblems().map(c=>[address(c),c])).values()];
-  const related=visibleProblems().filter(c=>activeProblem(c)&&address(c)===address(p));
+  const problems=visibleProblems();
+  const houses=[...new Map(problems.map(c=>[addressKey(c),c])).values()];
+  const related=problems.filter(c=>addressKey(c)===addressKey(p));
+  const appeals=related.flatMap(problem=>problem.messages.map(message=>({problem,message})))
+    .sort((a,b)=>b.message.date.localeCompare(a.message.date));
   return <><Heading title="Дома" sub="Каталог объектов, активные проблемы и история по адресу."/><div className="columns side-first">
   <Panel title="Поиск дома"><div className="filters">
     <AddressSearch label="Поиск дома" placeholder={address(p)} value={query} onChange={setQuery} options={houses.map(address)}
       onSelect={selected=>{setQuery('');location.hash='houses/'+houses.find(c=>address(c)===selected).id;}}/>
   </div></Panel>
-  <div className="stack"><Panel title={address(p)}><p>Калининград · {organization}</p><b>{related.reduce((n,c)=>n+c.messages.length,0)} обращений по дому</b></Panel>
-  <Panel title="Активные проблемы"><Table cols={['Проблема','Обращения','Статус']} rows={related.filter(c=>c.status!=='closed').map(c=>[<Link to="problem" id={c.id}>{c.title}</Link>,c.messages.length,<Badge p={c}/>])}/></Panel>
+  <div className="stack"><Panel title={address(p)}><p>Калининград · {organization}</p><b>{appeals.length} обращений по дому</b></Panel>
+  <Panel title="Активные проблемы"><Table cols={['Проблема','Обращения','Статус']} rows={related.filter(activeProblem).map(c=>[<Link to="problem" id={c.id}>{c.title}</Link>,c.messages.length,<Badge p={c}/>])}/></Panel>
+  <Panel title="Все обращения по адресу"><Table cols={['Дата','Обращение','Карточка','Статус']} rows={appeals.map(({problem,message})=>[
+    formatDate(message.date),message.text,<Link to="problem" id={problem.id}>{problem.id} · {problem.title}</Link>,<Badge p={problem}/>
+  ])}/></Panel>
   {isInspector()&&<Panel title="История надзора" sub="Протоколы сопоставлены с домом по адресу."><Table cols={['Дата','Протокол','Тема','Результат']} rows={address(p)==='ул. Лесная, 12'?[['14 окт','Демо № 018','Лифтовое оборудование','Решение внесено']]:[]}/></Panel>}</div></div></>;
 }
 export function Journal() {

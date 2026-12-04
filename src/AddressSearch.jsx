@@ -1,10 +1,13 @@
 import React,{useId,useState} from 'react';
 import {normalize} from './model.js';
 
+const addressOrder=new Intl.Collator('ru',{numeric:true,sensitivity:'base'});
+
 export function AddressSearch({label,placeholder=label,value,onChange,options,onSelect=onChange}){
   const [open,setOpen]=useState(false);
   const id=useId();
-  const matches=[...new Set(options)].filter(option=>normalize(option).includes(normalize(value.trim())));
+  const query=normalize(value);
+  const matches=[...new Set(options)].filter(option=>normalize(option).includes(query)).sort(addressOrder.compare);
   return <div className="address-search"
     onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false);}}
     onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.querySelector('input').focus();setOpen(false);}}}>
