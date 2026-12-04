@@ -23,7 +23,7 @@ function session(req) {
     !account ||
     !["admin", "inspector"].includes(account.role) ||
     !account.secret ||
-    account.secret.length < 16 ||
+    account.secret.length < 8 ||
     !timingSafeEqual(digest(secret), digest(account.secret))
   )
     throw fail(401, "Проверьте рабочий логин и пароль.");
