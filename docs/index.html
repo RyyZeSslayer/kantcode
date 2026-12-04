@@ -558,6 +558,59 @@ body { min-width:0; }
   .shell.mrk > header {padding-top:8px;padding-bottom:8px;}
   .mrk .systemic-map {height:320px;}
 }
+
+/* Accessible disclosure indicators for case sections and nested workflows. */
+.mrk details > summary {
+  position:relative;display:flex;align-items:center;
+  gap:12px;min-height:54px;
+  padding:13px 52px 13px 16px;
+  margin:0;border:1px solid var(--line);border-radius:10px;
+  list-style:none;cursor:pointer;user-select:none;
+  background:var(--soft);color:var(--ink);
+  font-weight:700;line-height:1.4;
+  transition:background-color .18s,border-color .18s;
+}
+.mrk details > summary::-webkit-details-marker {display:none;}
+.mrk details > summary::after {
+  content:"";position:absolute;right:19px;top:50%;
+  width:10px;height:10px;border-right:2px solid var(--focus);
+  border-bottom:2px solid var(--focus);
+  transform:translateY(-67%) rotate(45deg);
+  transition:transform .18s ease;
+  pointer-events:none;
+}
+.mrk details[open] > summary::after {
+  transform:translateY(-25%) rotate(225deg);
+}
+.mrk details > summary:hover {
+  background:var(--selected);
+  border-color:var(--focus);
+}
+.mrk details > summary:focus-visible {
+  outline:2px solid var(--focus);outline-offset:2px;
+}
+.mrk details[open] > summary {
+  border-color:var(--focus);
+  background:var(--selected);color:var(--ink);
+  margin-bottom:14px;
+}
+.mrk details.mrk-panel > summary {
+  width:100%;
+}
+.mrk details > summary + :is(p,div,label,section,button) {margin-top:10px;}
+.mrk main .mrk-row:focus-visible,
+.mrk main .mrk-actions button:focus-visible {
+  outline:2px solid var(--focus);outline-offset:2px;
+}
+.mrk main .mrk-row {cursor:pointer;}
+.mrk main button:not(:disabled):active {filter:brightness(.96);}
+@media(max-width:700px) {
+  .mrk details > summary {min-height:52px;padding:13px 43px 13px 12px;}
+  .mrk details > summary::after {right:15px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .mrk details > summary,.mrk details > summary::after {transition:none;}
+}
 </style>
 </head><body style="margin:0"><div id="root"></div><script type="module">function demoStorage(name) {
   try {
