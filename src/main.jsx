@@ -102,10 +102,11 @@ function Workspace({logout,theme}){
     window.addEventListener('keydown',escape);return ()=>{clearInterval(tick);window.removeEventListener('keydown',escape);};
   },[useDemo]);
   return <>{menu&&<button className="menu-shade" aria-label="Закрыть меню" onClick={()=>setMenu(false)}/>}
+  <div className="shell" data-role={role()}><header>
   <aside className={'sidebar'+(menu?' open':'')} id="sidebar"><Brand/><div className="workspace">Рабочее пространство</div>
   <nav aria-label="Рабочие разделы">{accessible.filter(([k])=>!inspector||k!=='archive').map(([k,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'home':key)?'page':undefined}><Icon name={k}/><span>{label}</span></a>)}</nav>
   <footer>Калининградская область</footer></aside>
-  <div className="shell" data-role={role()}><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumb">Рабочая панель <span>/</span> <strong>{title}</strong></div>
+  <button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button>
     <div className="header-tools">
       {inspector?<div className="source-switch" role="group" aria-label="Источник данных">
         <button type="button" aria-pressed={!useDemo} onClick={()=>switchSource(false)}>Реестр</button>

@@ -656,3 +656,18 @@ section.table-panel { background:var(--surface);border:1px solid var(--line);bor
   .shell > header #menu { flex:none }
   .header-tools { min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:4px }
 }
+
+@media(min-width:1251px){
+  .shell > header { gap:12px;padding-inline:16px;background:#222635 }
+  .shell > header .sidebar { flex:1;min-width:0;gap:14px;padding:0;border:0 }
+  .shell > header .sidebar nav a { gap:6px;padding-inline:6px }
+  .header-tools { flex:none }
+  .shell > header .logout,.shell > header .bell-button { background:var(--surface) }
+}
+@media(min-width:1251px) and (max-width:1535px){
+  .sidebar nav a .icon { display:none }
+}
+@media(min-width:1251px) and (max-width:1535px){
+  .header-tools .demo { display:none }
+  .shell > header .sidebar nav a { padding-inline:4px }
+}
