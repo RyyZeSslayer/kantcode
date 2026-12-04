@@ -101,11 +101,11 @@ function Workspace({logout,theme}){
     function escape(e){if(e.key==='Escape')setMenu(false);}
     window.addEventListener('keydown',escape);return ()=>{clearInterval(tick);window.removeEventListener('keydown',escape);};
   },[useDemo]);
-  return <>
-  <aside className={'sidebar'+(menu?' open':'')} id="sidebar"><Brand/><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="workspace-nav" onClick={()=>setMenu(!menu)}><Icon name="menu"/>Меню</button><div className="workspace">Рабочее пространство</div>
-  <nav id="workspace-nav" aria-label="Рабочие разделы">{accessible.map(([k,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'home':key)?'page':undefined}><Icon name={k}/><span>{label}</span></a>)}</nav>
+  return <>{menu&&<button className="menu-shade" aria-label="Закрыть меню" onClick={()=>setMenu(false)}/>}
+  <aside className={'sidebar'+(menu?' open':'')} id="sidebar"><Brand/><div className="workspace">Рабочее пространство</div>
+  <nav aria-label="Рабочие разделы">{accessible.map(([k,label])=><a key={k} href={'#'+k} onClick={()=>setMenu(false)} aria-current={k===(key==='problem'?'home':key)?'page':undefined}><Icon name={k}/><span>{label}</span></a>)}</nav>
   <footer>Калининградская область</footer></aside>
-  <div className="shell" data-role={role()}><header><div className="breadcrumb">Рабочая панель <span>/</span> <strong>{title}</strong></div>
+  <div className="shell" data-role={role()}><header><button id="menu" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sidebar" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumb">Рабочая панель <span>/</span> <strong>{title}</strong></div>
     <div className="header-tools">
       {inspector?<div className="source-switch" role="group" aria-label="Источник данных">
         <button type="button" aria-pressed={!useDemo} onClick={()=>switchSource(false)}>Реестр</button>
