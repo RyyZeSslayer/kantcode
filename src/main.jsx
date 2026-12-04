@@ -1,9 +1,10 @@
+import {InspectorHome,InspectorGuide,Supervision} from './Inspector.jsx';
 import React,{useEffect,useState,useSyncExternalStore} from 'react';
 import {createRoot} from 'react-dom/client';
 import {appointmentNotice,sessionKey,activeProblem,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
 import {Archive,Detail} from './Problems.jsx';
-import {Overview,Statistics,Houses,Supervision,Journal} from './Workspace.jsx';
-import {Letters,Imports,Access} from './Operations.jsx';
+import {Overview,Statistics,Houses,Journal} from './Workspace.jsx';
+import {Letters,Mailbox} from './Operations.jsx';
 import {role} from './model.js';
 import {Notifications} from './Notifications.jsx';
 import '../styles.css';
@@ -11,10 +12,10 @@ const accounts={demo:'Кабинет УК',inspector:'Жилищный надз�
 
 const pages=[
   ['home','▪','Главная',Overview],['statistics','▥','Статистика',Statistics],['houses','⌂','Дома',Houses],
-  ['supervision','▤','Надзор',Supervision],['import','↑','Импорт',Imports],
-  ['letters','✉','Письма',Letters],['journal','≡','История действий',Journal],['archive','▤','Архив решённых задач',Archive],['access','◇','Доступ к данным',Access]
+  ['supervision','▤','Надзор',Supervision],
+  ['letters','✉','Письма',Letters],['journal','≡','История действий',Journal],['archive','▤','Архив решённых задач',Archive],['inbox','✉','Входящие письма',Mailbox],['guide','?','Справка инспектора',InspectorGuide]
 ];
-const restricted=new Set(['supervision','import','access','letters']);
+const restricted=new Set(['supervision','import','access','letters','guide']);
 
 function Brand(){return <div className="brand"><b className="brand-mark">Ж</b>ЖКХ Pulse</div>;}
 function Login({onLogin}){
@@ -45,10 +46,11 @@ function Workspace({logout}){
   const initialStatus=new URLSearchParams(query).get('status') || '';
   const [menu,setMenu]=useState(false);
   const inspector=isInspector();
-  const accessible=pages.filter(([key])=>inspector || !restricted.has(key));
-  const home=inspector?'supervision':'home';
+  const accessible=pages.filter(([key])=>inspector ? key!=='inbox' : !restricted.has(key));
+  const home='home';
   const page=route==='problem'?['problem','','Карточка проблемы',Detail]:accessible.find(([k])=>k===route);
-  const [key,,title,Screen]=page || accessible.find(([k])=>k===home);
+  const [key,,title,PageScreen]=page || accessible.find(([k])=>k===home);
+  const Screen=inspector&&key==='home'?InspectorHome:PageScreen;
   const cases=visibleProblems();
   const visits=inspector?cases.filter(c=>c.visitPlannedAt && c.status==='review'):[];
   const p=id ? cases.find(c=>c.id===id) : (key==='letters'?(cases.find(activeProblem)||cases[0]):key==='houses'?(cases.find(activeProblem)||cases[0]):cases[0]);

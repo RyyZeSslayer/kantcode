@@ -7,7 +7,7 @@ const templates=[
   ['Ремонт оборудования','Выполнен ремонт оборудования. После ремонта проведена проверка работоспособности.'],
   ['Проверка результата','Управляющая компания сообщает о выполнении работ и направляет заявку на подтверждение фактического устранения проблемы.']
 ];
-async function mediaStore(mode,operation){
+export async function mediaStore(mode,operation){
   const db=await new Promise((resolve,reject)=>{
     const req=indexedDB.open('pulse.report.media',1);
     req.onupgradeneeded=()=>req.result.createObjectStore('files');
@@ -21,7 +21,7 @@ async function mediaStore(mode,operation){
     tx.onabort=()=>reject(tx.error);
   });}finally{db.close();}
 }
-function Attachment({file}){
+export function Attachment({file}){
   const [url,setUrl]=useState('');
   useEffect(()=>{
     if(file.demoSheet){
@@ -40,7 +40,7 @@ function Attachment({file}){
     }).catch(()=>{});
     return ()=>{active=false;if(link)URL.revokeObjectURL(link)};
   },[file.key]);
-  return url?<figure>{file.type.startsWith('video/')?<video controls src={url}/>:<img src={url} alt={file.name}/>}<figcaption><a download={file.name} href={url}>{file.name}</a></figcaption></figure>:<p>{file.name} · файл недоступен</p>;
+  return url?<figure>{file.type.startsWith('video/')?<video controls src={url}/>:file.type.startsWith('image/')?<img src={url} alt={file.name}/>:null}<figcaption><a download={file.name} href={url}>{file.name}</a></figcaption></figure>:<p>{file.name} · файл недоступен</p>;
 }
 function Inspection({p}){
   const [outcome,setOutcome]=useState(''),[notes,setNotes]=useState('');

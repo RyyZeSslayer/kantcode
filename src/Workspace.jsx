@@ -57,9 +57,3 @@ export function Journal() {
   <Table cols={['Дата и время','Кто','Карточка','Событие']} rows={events.map(e=>[formatDate(e.time,true),e.actor,e.id&&<Link to="problem" id={e.id}>{e.id}</Link>,e.description])} empty="Событий не найдено"/>
   {!events.length&&<button className="secondary" onClick={()=>{setType('');setQuery('');}}>Сбросить фильтры</button>}</Panel></>;
 }
-export function Supervision() {
-  const cases=state.problems.filter(p=>p.status==='review');
-  return <><Heading title="Очередь жилищного надзора" sub="Просроченные и повторные проблемы по домам."/><Metrics items={[
-    ['Требуют рассмотрения',cases.length,'Карточки в очереди','supervision'],['Повторы после работ',cases.filter(p=>/повтор/i.test(p.reason)).length,'Повторные сообщения','supervision'],['Просрочки УК',cases.filter(p=>/срок|просроч/i.test(p.reason)).length,'Контроль сроков','supervision']]}/>
-    <Panel title="Задачи надзора"><Table cols={['Карточка и адрес','Причина эскалации','Статус','Действие']} rows={cases.map(p=>[<Link to="problem" id={p.id}>{p.id} · {address(p)}</Link>,p.reason,<Badge p={p}/>,<Link to="letters" id={p.id}>Подготовить запрос →</Link>])}/></Panel></>;
-}

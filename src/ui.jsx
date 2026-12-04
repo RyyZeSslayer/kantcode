@@ -1,5 +1,6 @@
+import {stages,stageOf} from './supervision.js';
 import React from 'react';
-import { statuses, formatDate } from './model.js';
+import { state,isInspector,statuses, formatDate } from './model.js';
 
 export function Link({to, id, children, button=false}) {
   return <a className={button?'btn':undefined} href={'#'+to+(id?'/'+encodeURIComponent(id):'')}>{children}</a>;
@@ -10,7 +11,12 @@ export function Heading({title, sub, children}) {
 export function Panel({title, sub, children}) {
   return <section><h2>{title}</h2>{sub && <p className="hint">{sub}</p>}{children}</section>;
 }
-export function Badge({p}) { return <span className={'badge '+p.status}>{statuses[p.status]}</span>; }
+export function Badge({p}) {
+  if(isInspector()&&(p.status==='review'||p.escalatedAt)){
+    const [label,,color]=stages[stageOf(p,state.clock)];
+    return <span className={'badge '+color}>{label}</span>;
+  }
+  return <span className={'badge '+p.status}>{statuses[p.status]}</span>; }
 export function Table({cols, rows, rowClasses=[], empty='Записей нет.'}) {
   return <><table className="grid-table"><thead><tr>{cols.map(c=><th key={c} scope="col">{c}</th>)}</tr></thead>
   <tbody>{rows.map((row,i)=><tr key={i} className={rowClasses[i]}>{row.map((cell,j)=><td key={cols[j]} data-label={cols[j]}>{cell}</td>)}</tr>)}</tbody></table>

@@ -1,3 +1,4 @@
+import {addInspectorCases} from './supervision.js';
 import {profiles,classify,makeSteps,nextStep,workingDue,monthLimit} from './serviceTimes.js';
 import {addDemoCases} from './demoCases.js';
 const organization = 'УК «Северный квартал»';
@@ -38,6 +39,7 @@ function loadDemo() {
     addDemoCases(db,Date.parse(initialDate)+elapsed,archiveTime);
     localStorage.setItem(storageKey,JSON.stringify(db));
   }
+  if(addInspectorCases(db))localStorage.setItem(storageKey,JSON.stringify(db));
   return db;
 }
 const state = loadDemo();
