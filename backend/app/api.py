@@ -35,3 +35,6 @@ def health() -> dict:
 def hello(name: str = "world") -> dict:
     """Greeting endpoint with an optional query parameter."""
     return {"message": f"Hello, {name}!"}
+
+
+
