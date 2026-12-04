@@ -469,16 +469,29 @@ body { min-width:0; }
   .mrk nav {scroll-behavior:auto;}
 }
 
-/* Keep inspector picker label white on hover in the light theme. */
+/* Keep every inspector option white, including the highlighted entry.
+   Dark native popup styling prevents Android/desktop system dropdowns from
+   substituting black text for the hovered option in the light theme. */
+.mrk-tools select,
 :root[data-theme="light"] .mrk-tools select,
 :root[data-theme="light"] .mrk-tools select:hover,
 :root[data-theme="light"] .mrk-tools select:focus,
 :root[data-theme="light"] .mrk-tools select:active {
+  color-scheme:dark;
   color:#ffffff;
   -webkit-text-fill-color:#ffffff;
 }
+.mrk-tools select option,
+.mrk-tools select option:hover,
+.mrk-tools select option:focus,
+.mrk-tools select option:checked,
+.mrk-tools select option:active {
+  color:#ffffff;
+  -webkit-text-fill-color:#ffffff;
+  background-color:#292424;
+}
 :root[data-theme="light"] .mrk-tools select:hover {
-  background:#392929;
+  background-color:#392929;
   border-color:#d91f26;
 }
 </style>
