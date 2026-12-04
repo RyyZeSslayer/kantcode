@@ -32,7 +32,7 @@ export function Problems({deadlines=false,initialStatus='',embedded=false}) {
   const cases=visibleProblems().filter(p=>!p.archivedAt);
   const categories=[...new Set([...housingCategories,...cases.map(p=>p.title)])];
   const matches=cases.flatMap(p=>{
-    if(status ? statuses[status]!==statuses[p.status] : !activeProblem(p))return [];
+    if(status ? statuses[status]!==statuses[p.status] : (!activeProblem(p)||p.status==='review'))return [];
     if(category && category!==p.title)return [];
     if(!normalize([p.id,p.title,address(p)].join(' ')).includes(normalize(query)))return [];
     const messages=p.messages.filter(m=>(!start||m.date>=start)&&(!end||m.date<=end));
@@ -40,7 +40,7 @@ export function Problems({deadlines=false,initialStatus='',embedded=false}) {
   }).sort((a,b)=>sort==='deadline'?byDeadline(a,b):(sort==='new'?-1:1)*a.messages[0].date.localeCompare(b.messages[0].date)||a.id.localeCompare(b.id));
   return <>{!embedded&&<Heading title={deadlines?'Ближайшие сроки':'Проблемы'} sub={deadlines?'Обращения за последние 30 дней · '+formatDate(window.start)+' — '+formatDate(window.end):'Сгруппированные обращения жителей по домам.'}/>}
     <Panel title="Фильтры"><div className="filters"><input type="search" aria-label="Поиск по адресу" placeholder="Поиск по адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
-    <FilterPicker label="Статус" value={status} onChange={setStatus} options={ [['','Все активные'],...Object.entries(statuses).filter(([k])=>k!=='reported')] }/>
+    <FilterPicker label="Статус" value={status} onChange={setStatus} options={ [['','В ожидании и в работе'],...Object.entries(statuses).filter(([k])=>k!=='reported')] }/>
     <FilterPicker label="Категория" value={category} onChange={setCategory} options={ [['','Все категории'],...categories.map(c=>[c,c])] }/>
     <FilterPicker label="Сортировка" value={sort} onChange={setSort} options={[...(deadlines?[['deadline','По ближайшему сроку']]:[]),['new','Сначала новые'],['old','Сначала старые']]}/>
     <label className="date-filter">С<input type="date" value={from} min={deadlines?window.start:undefined} max={to|| (deadlines?window.end:undefined)} onChange={e=>setFrom(e.target.value)}/></label>
