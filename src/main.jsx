@@ -54,8 +54,9 @@ function Login({onLogin,theme}){
     if(Object.keys(accounts).includes(login) && form.get('password')==='pulse39')onLogin(login);
     else {setInfo('');setError('Проверьте логин и пароль демоаккаунта.');}
   }
-  return <main className="login-page"><section className="login-panel">
-    <div className="login-top"><Brand/>{theme}</div><h1>Вход в кабинет</h1><p className="hint">Введите логин и пароль сотрудника.</p>
+  return <main className="login-page">
+    <div className="login-top"><Brand/>{theme}</div>
+    <section className="login-panel"><h1>Вход в кабинет</h1><p className="hint">Введите логин и пароль сотрудника.</p>
     <form onSubmit={submit}><label>Логин<input name="username" required autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Введите логин"/></label>
     <label>Пароль<input type="password" name="password" required autoComplete="current-password" placeholder="Введите пароль"/></label>
     {error&&<p role="alert" className="login-error">{error}</p>}<button className="btn">Войти</button></form>
