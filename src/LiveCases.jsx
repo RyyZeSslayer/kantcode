@@ -1,7 +1,8 @@
 import React,{useEffect,useState} from 'react';
 
-const labels={new:'В реестре',assigned:'Передано в УК',work:'В работе УК',escalated:'Передано в надзор',reported:'На проверке',closed:'Решено'};
-const actions={uk:{assigned:[['work','Принять в работу'],['escalated','Передать в надзор']],work:[['reported','Сообщить об устранении'],['escalated','Передать в надзор']]},inspector:{new:[['assigned','Передать в УК']],reported:[['closed','Подтвердить устранение'],['work','Вернуть в работу']],escalated:[['work','Вернуть в УК'],['closed','Подтвердить устранение']]}};
+const labels={new:'В реестре',assigned:'Передано инспектору',work:'На рассмотрении',escalated:'На рассмотрении',reported:'На рассмотрении',closed:'Решено'};
+const inspectorActions={assigned:[['work','Принять на рассмотрение']],work:[['closed','Закрыть дело']],escalated:[['closed','Закрыть дело']],reported:[['closed','Закрыть дело']]};
+const actions={inspector:inspectorActions,admin:{...inspectorActions,new:[['assigned','Передать инспектору']]}};
 export const liveApi=(import.meta.env.VITE_HOUSING_API_URL||'').replace(/\/$/,'');
 export async function readCases(auth,before=0,signal){
   const res=await fetch(liveApi+'/workspace/cases?before='+before,{headers:{Authorization:auth},cache:'no-store',signal});
@@ -29,7 +30,7 @@ export default function LiveCases({session,logout,theme}){
     }catch(e){setError(e.message);}finally{setBusy(false);}
   }
   return <main className="live-cases"><header><strong>Умное ЖКХ</strong>{theme}<button onClick={logout}>Выйти</button></header>
-    <h1>{session.role==='uk'?'Дела управляющей компании':'Обращения жилищного надзора'}</h1>
+    <h1>{session.role==='admin'?'Все обращения МРК':'Дела инспектора'}</h1>
     {error&&<p role="alert">{error}</p>}
     <section>{page.rows.length===0?<p>Нет доступных обращений на этой странице.</p>:<table><thead><tr>{['Дело','Адрес','Тема','Статус','Действие'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{page.rows.map(row=><tr key={row.id}><td>№ {row.id}<br/>{row.appeal_date}</td><td>{row.address||'—'}</td><td>{row.subsubject||row.subject}</td><td>{labels[row.status]}</td><td>{(actions[session.role][row.status]||[]).map(([status,text])=><button key={status} disabled={busy} onClick={()=>change(row,status)}>{text}</button>)}</td></tr>)}</tbody></table>}
     <button disabled={history.length===1} onClick={()=>setHistory(h=>h.slice(0,-1))}>Назад</button> <button disabled={!page.next} onClick={()=>setHistory(h=>[...h,page.next])}>Далее</button></section></main>;

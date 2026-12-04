@@ -1,7 +1,6 @@
 import {ComplaintChart} from './ComplaintChart.jsx';
 import {Icon} from './Icon.jsx';
 import {AddressSearch} from './AddressSearch.jsx';
-import {RegisterAppeal} from './ServicePlan.jsx';
 import {Problems} from './Problems.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import {SystemicStatistics} from './SystemicStatistics.jsx';
@@ -9,25 +8,6 @@ import React,{useState} from 'react';
 import {deadlineLevel,deadlineLabels,state,complaintSpikes,activeProblem,recentProblem,byDeadline,isInspector,visibleProblems,visibleEvents,updateDeadlines,organization,address,addressKey,formatDate,normalize,logEvent,save,afterDays} from './model.js';
 import {Heading,Panel,Link,Metrics,Table,Badge,Timeline} from './ui.jsx';
 
-export function Overview({initialStatus,initialSlide=0}) {
-  const [slide,setSlide]=useState(initialSlide);
-  const [expanded,setExpanded]=useState(false);
-  const panels=['Статусы','Ближайшие сроки'];
-  const cases=visibleProblems().filter(activeProblem), queue=cases.filter(p=>p.status==='review'), working=cases.filter(p=>p.status==='work');
-  const allDeadlines=cases.filter(p=>p.deadline && recentProblem(p)).sort(byDeadline);
-  const deadlines=expanded?allDeadlines:allDeadlines.slice(0,10);
-  return <><Heading title="Главная" sub={cases.length+' проблем · '+cases.reduce((n,p)=>n+p.messages.length,0)+' обращений · домов: '+new Set(cases.map(address)).size}/>
-  <section className="dashboard"><div className="dashboard-controls"><div role="group" aria-label="Страницы дашборда">{panels.map((label,i)=><button type="button" aria-pressed={slide===i} key={label} onClick={()=>setSlide(i)}>{label}</button>)}</div><div><button type="button" aria-label="Предыдущая страница дашборда" onClick={()=>setSlide(1-slide)}><Icon name="left"/></button><button type="button" aria-label="Следующая страница дашборда" onClick={()=>setSlide(1-slide)}><Icon name="right"/></button></div></div>
-  {slide===0?<Metrics items={[
-    ['В ожидании',cases.filter(p=>p.status==='pending').length,'УК ещё не приняла задачу','home?status=pending','pending'],
-    ['В работе',working.length,'Задачи, принятые УК','home?status=work','work'],
-    ['Решено',visibleProblems().filter(p=>!activeProblem(p)&&!p.archivedAt).length,'До переноса в архив','home?status=closed','closed'],
-    ['В надзоре',queue.length,'Передано в ЖКХ','home?status=review','review']]}/>:
-  <Panel title="Ближайшие сроки"><Table rowClasses={deadlines.map(p=>deadlineLevel(p))} cols={['Задача','Срок','Статус']} rows={deadlines.map(p=>[<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,<>{formatDate(p.deadline,true)}<small className="time-note">{deadlineLabels[deadlineLevel(p)]}</small></>,<Badge p={p}/>])}/>{allDeadlines.length>10&&<button className="secondary" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Свернуть':'Смотреть больше'}</button>}</Panel>
-  }</section>
-  {!isInspector()&&<RegisterAppeal/>}
-  <Problems initialStatus={initialStatus} embedded/></>;
-}
 export function Statistics({demo=true}) {
   const available=Boolean(import.meta.env.VITE_SYSTEMIC_API_URL)||!location.hostname.endsWith('.github.io');
   const [tab,setTab]=useState(available?'systemic':'general');
@@ -91,7 +71,7 @@ export function Journal() {
     const day=from||to?calendar.format(Date.parse(e.time)):'';
     return (!from||day>=from)&&(!to||day<=to)&&(!type||e.type===type)&&normalize(query).split(/\s+/).every(word=>key.includes(word));
   });
-  return <><Heading title="История" sub="История обращений, действий УК и передачи карточек в надзор."/><Panel className="table-panel" title="События"><div className="filters">
+  return <><Heading title="История" sub="История обращений и действий сотрудников МРК."/><Panel className="table-panel" title="События"><div className="filters">
   <input type="search" aria-label="Поиск по номеру карточки или адресу" placeholder="Поиск по номеру или адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
   <FilterPicker label="Тип события" value={type} onChange={setType} options={ [['','Все типы событий'],...[...new Set(history.map(e=>e.type))].map(t=>[t,t])] }/>
   <label className="date-filter">С <input type="date" aria-label="Дата начала" value={from} max={to||undefined} onChange={e=>setFrom(e.target.value)}/></label>

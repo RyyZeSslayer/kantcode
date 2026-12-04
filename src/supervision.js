@@ -15,9 +15,7 @@ export function stageOf(p,now){
   if(p.status==='closed')return 'closed';
   if(p.visitAt)return Date.parse(p.visitAt)<=Date.parse(now)?'result':'scheduled';
   if(p.visitPlannedAt)return p.inspections?.at(-1)?.fixed===false?'followup':'schedule';
-  if(p.awaitingReview)return 'report';
   if(p.reportsLocked)return 'investigating';
-  if(p.reports?.at(-1)?.revision)return 'revision';
   return p.inspectorStartedAt?'investigating':'received';
 }
 export const inspectorQueues={

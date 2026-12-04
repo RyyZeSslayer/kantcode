@@ -60,10 +60,20 @@ const state = loadDemo();
 export const sessionKey = 'pulse.demo.session';
 export function role(){return sessionStorage.getItem(sessionKey);}
 export function isInspector() {
-  return sessionStorage.getItem(sessionKey) === 'inspector';
+  return ['inspector','admin'].includes(role());
 }
 export function visibleProblems() {
-  return isInspector() ? state.problems.filter(p => p.status === 'review' || p.escalatedAt || p.inspections?.length) : state.problems;
+  return role()==='inspector' ? state.problems.filter(p => p.status === 'review' || p.escalatedAt || p.inspections?.length) : state.problems;
+}
+export function assignToInspector(p){
+  if(role()!=='admin'||!state.problems.includes(p)||!activeProblem(p)||p.status==='review')return false;
+  p.status='review';
+  p.escalatedAt=state.clock;
+  p.deadline=null;
+  p.reason='Администратор передал дело инспектору';
+  logEvent(p,'Передача инспектору',p.reason,'Администратор');
+  save();
+  return true;
 }
 export function activeProblem(p) {
   return p.status !== 'reported' && p.status !== 'closed';
@@ -81,6 +91,10 @@ export function byDeadline(a,b) {
   return (Date.parse(a.deadline)||Infinity)-(Date.parse(b.deadline)||Infinity) || a.id.localeCompare(b.id);
 }
 export function visibleEvents() {
+  if(isInspector()){
+    const ids=new Set(visibleProblems().map(p=>p.id));
+    return state.events.filter(e=>(!e.id||ids.has(e.id))&&!e.actor?.includes('УК')&&!/УК/.test(e.description||'')&&!['Письмо','Доработка','Отчёт о работах'].includes(e.type));
+  }
   if (!isInspector()) return state.events.filter(e => e.id && !['Письмо','Выездная проверка','Назначение выезда'].includes(e.type) && (e.actor !== 'Инспектор' || ['Доработка','Подтверждение','Результат выезда','Назначение выезда'].includes(e.type)));
   const ids = new Set(visibleProblems().map(p => p.id));
   return state.events.filter(e => (!e.id || ids.has(e.id)) && (e.type !== 'Отчёт о работах' || e.forwarded));
@@ -195,6 +209,7 @@ function updateDeadlines() {
     save();
   }
   state.clock=new Date(Date.parse(initialDate)+Math.max(0,now-state.startedAt)).toISOString();
+  if(isInspector()){notify();return;}
   let changed=false;
   for(const p of state.problems) {
     if (p.archivedAt) continue;

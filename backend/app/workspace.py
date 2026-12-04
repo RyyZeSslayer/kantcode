@@ -1,4 +1,4 @@
-"""One management company and one inspection team share explicitly assigned appeals."""
+"""MRK administrators and inspectors share assigned appeals."""
 import os
 import secrets
 from contextlib import closing
@@ -11,10 +11,15 @@ from app.ai import connect
 
 router = APIRouter(prefix='/workspace')
 basic = HTTPBasic()
-transitions = {
-    'uk': {'assigned': {'work', 'escalated'}, 'work': {'reported', 'escalated'}},
-    'inspector': {'new': {'assigned'}, 'reported': {'closed', 'work'}, 'escalated': {'work', 'closed'}}
+inspector_transitions = {
+    'assigned': {'work'}, 'work': {'closed'},
+    'escalated': {'closed'}, 'reported': {'closed'},
 }
+transitions = {
+    'inspector': inspector_transitions,
+    'admin': {**inspector_transitions, 'new': {'assigned'}},
+}
+
 
 
 def role(credentials: HTTPBasicCredentials = Depends(basic)):
@@ -28,7 +33,7 @@ def role(credentials: HTTPBasicCredentials = Depends(basic)):
 @router.get('/cases')
 def cases(response: Response, before: int = Query(0, ge=0), actor: str = Depends(role)):
     response.headers['Cache-Control'] = 'no-store'
-    join = 'LEFT JOIN' if actor == 'inspector' else 'JOIN'
+    join = 'LEFT JOIN' if actor == 'admin' else 'JOIN'
     with closing(connect()) as db, closing(db.cursor(dictionary=True)) as cur:
         cur.execute(f"""SELECT s.id,s.appeal_date,s.subject,s.subsubject,s.address,
                          COALESCE(c.status,'new') AS status,COALESCE(c.revision,0) AS revision
@@ -52,7 +57,7 @@ def update(appeal_id: int, change: Change, actor: str = Depends(role)):
             raise HTTPException(404)
         cur.execute('SELECT status, revision FROM housing_cases WHERE appeal_id=%s FOR UPDATE', (appeal_id,))
         old = cur.fetchone()
-        if not old and actor=='uk':
+        if not old and actor=='inspector':
             raise HTTPException(404)
         status, revision = old or ('new', 0)
         if revision != change.revision:

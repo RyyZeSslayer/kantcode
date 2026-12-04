@@ -108,16 +108,16 @@ test('Дополнительные демодела дают разные сро
   const hours=db.problems.filter(p=>p.deadline).map(p=>(Date.parse(p.deadline)-now)/3600000);
   assert.deepEqual(hours,[72,3,6,60,120]);
   assert.deepEqual(db.problems.filter(p=>p.status==='review').map(p=>stageOf(p,clock)),
-    ['received','report','revision','scheduled','result']);
+    ['received','received','received','scheduled','result']);
 });
 
-test('Инспектор может пройти обе ветки проверки отчёта, выезда и повторного осмотра',async()=>{
+test('Инспектор видит этапы рассмотрения, выезда и повторного осмотра',async()=>{
   const {addInspectorPractice}=await import('../src/inspectorPractice.js');
   const {stageOf,inspectorQueueOf}=await import('../src/supervision.js');
   const db={problems:[],events:[]},clock='2026-12-03T09:00:00Z';
   assert.equal(addInspectorPractice(db,Date.parse(clock)),true);
   assert.equal(addInspectorPractice(db,Date.parse(clock)),false);
-  assert.deepEqual(db.problems.map(p=>stageOf(p,clock)),['received','received','investigating','report','report','revision','schedule','schedule','scheduled','result','result','followup',...Array(8).fill('schedule')]);
+  assert.deepEqual(db.problems.map(p=>stageOf(p,clock)),['received','received','investigating','investigating','investigating','investigating','schedule','schedule','scheduled','result','result','followup',...Array(8).fill('schedule')]);
   assert.equal(db.problems.filter(p=>inspectorQueueOf(p)==='schedule').length,11);
   assert.equal(db.problems.find(p=>p.title==='Перебои горячей воды').messages.length,3);
 });
@@ -151,4 +151,25 @@ test('Обновление добавляет только новые приме
   assert.equal(db.problems[0],saved);
   assert.equal(db.problems.filter(p=>inspectorQueueOf(p)==='schedule').length,8);
   assert.equal(addInspectorPractice(db,now),false);
+});
+
+test('Новое обращение видно администратору и появляется у инспектора после передачи',async()=>{
+  const {state,visibleProblems,assignToInspector}=await import('../src/model.js');
+  const previousStorage=globalThis.sessionStorage;
+  const entry={id:'P-MRK-TEST',status:'pending'};
+  state.problems.push(entry);
+  try{
+    globalThis.sessionStorage={getItem:()=> 'inspector'};
+    assert.equal(visibleProblems().includes(entry),false);
+    assert.equal(assignToInspector(entry),false);
+    globalThis.sessionStorage={getItem:()=> 'admin'};
+    assert.equal(visibleProblems().includes(entry),true);
+    assert.equal(assignToInspector(entry),true);
+    assert.equal(assignToInspector(entry),false);
+    globalThis.sessionStorage={getItem:()=> 'inspector'};
+    assert.equal(visibleProblems().includes(entry),true);
+  }finally{
+    state.problems.pop();
+    globalThis.sessionStorage=previousStorage;
+  }
 });
