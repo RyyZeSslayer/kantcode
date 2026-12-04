@@ -231,7 +231,7 @@ hr { border:0;border-top:1px solid var(--line);margin:22px 0 }
   --badge-review-bg:#fce5e4;
   --badge-review-ink:#8f2b34;
 }
-:root[data-theme="dark"] {
+:root:is([data-theme="dark"],[data-theme="rgb"]) {
   color-scheme:dark;
   --canvas:#131e2b;
   --surface:#1a2a3a;
@@ -295,8 +295,8 @@ button:disabled { cursor:default;opacity:.65 }
 .theme-switch,.bell-button,#menu { align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink) }
 .bell-button { display:inline-flex }
 .login-panel { position:relative }
-.login-panel .theme-switch { position:absolute;top:18px;right:18px }
-.login-panel .brand { white-space:normal;padding-right:66px }
+.login-top { display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:28px }
+.login-top .brand { margin:0;gap:8px;font-size:clamp(16px,4vw,22px) }
 .page-head { flex-wrap:wrap }
 .page-head > div { min-width:0;overflow-wrap:anywhere }
 .dashboard-controls button { min-height:40px }
@@ -357,9 +357,9 @@ input::file-selector-button { color:var(--ink);background:var(--soft);border:1px
 }
 
 .theme-switch { display:inline-flex;gap:2px;min-height:40px;padding:3px;background:var(--soft) }
-.theme-switch span { display:grid;place-items:center;width:27px;height:30px;border-radius:5px;color:var(--muted) }
+.theme-switch button { display:grid;place-items:center;width:25px;height:32px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--muted) }
 .theme-switch .icon { width:17px;height:17px }
-.theme-switch[aria-checked="false"] span:first-child,.theme-switch[aria-checked="true"] span:last-child {
+.theme-switch button[aria-pressed="true"] {
   background:var(--surface);color:var(--on-selected);box-shadow:0 0 0 1px var(--line)
 }
 .account-mark { position:relative }
@@ -385,7 +385,7 @@ input::file-selector-button { color:var(--ink);background:var(--soft);border:1px
 .sidebar footer { padding-block-start:24px }
 .header-tools .demo { color:var(--on-selected);background:var(--selected) }
 .header-tools :is(.logout,.bell-button,#menu) { background:transparent }
-header .theme-switch[aria-checked=true] span:last-child { background:var(--accent-fill);color:var(--on-accent) }
+
 main { padding:22px var(--gutter) 44px }
 .page-head { margin-bottom:20px }
 h1 { font-size:clamp(26px,3vw,36px);line-height:1.16;font-weight:730 }
@@ -472,4 +472,36 @@ section.dashboard { background:transparent;border:0;padding:0 }
     min-height:0;
   }
   [data-role="inspector"] .metrics small { grid-row:2;grid-column:1/-1 }
+}
+
+.rgb-symbol {
+  width:16px;height:16px;border:1px solid currentColor;border-radius:50%;
+  background:conic-gradient(#ff6578,#ffc465,#5de09a,#55b5ff,#bd84ff,#ff6578)
+}
+@property --rgb-bg {
+  syntax:"<color>";
+  inherits:true;
+  initial-value:#372147;
+}
+:root[data-theme="rgb"] {
+  --canvas:var(--rgb-bg);
+  --rail-bg:color-mix(in srgb,var(--rgb-bg) 64%,#101826);
+  animation:rgb-background 16s linear infinite;
+}
+[data-theme="rgb"] .login-page {
+  background:radial-gradient(ellipse at 85% 20%,#47549855,transparent 58%),var(--canvas)
+}
+@keyframes rgb-background {
+  0%,100% { --rgb-bg:#372147 }
+  20% { --rgb-bg:#4b2035 }
+  40% { --rgb-bg:#4a3421 }
+  60% { --rgb-bg:#1a4133 }
+  80% { --rgb-bg:#203d59 }
+}
+@media(prefers-reduced-motion:reduce){:root[data-theme="rgb"]{animation:none}}
+@media(max-width:380px){
+  .header-tools{gap:4px}
+  .header-tools .logout,.header-tools .bell-button{padding-inline:7px}
+  .header-tools .theme-switch{gap:1px}
+  .header-tools .theme-switch button{width:24px}
 }

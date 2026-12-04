@@ -21,11 +21,18 @@ const restricted=new Set(['supervision','access','letters']);
 
 function Brand(){return <div className="brand"><b className="brand-mark">Ж</b>ЖКХ Pulse</div>;}
 const themeKey='pulse.theme';
-function ThemeSwitch({dark,onToggle}){
-  return <button type="button" className="theme-switch" role="switch" aria-label="Тёмная тема" aria-checked={dark}
-    title={dark?'Включить светлую тему':'Включить тёмную тему'} onClick={onToggle}>
-    <span><Icon name="sun"/></span><span><Icon name="moon"/></span>
-  </button>;
+const themes=[
+  ['light','Светлая тема','sun'],
+  ['dark','Тёмная тема','moon'],
+  ['rgb','RGB-тема',null]
+];
+function ThemeSwitch({value,onChange}){
+  return <div className="theme-switch" role="group" aria-label="Тема оформления">
+    {themes.map(([mode,label,icon])=><button key={mode} type="button" aria-label={label} title={label}
+      aria-pressed={mode===value} onClick={()=>onChange(mode)}>
+      {icon?<Icon name={icon}/>:<span className="rgb-symbol" aria-hidden="true"/>}
+    </button>)}
+  </div>;
 }
 const companyLogos={'УК «Северный квартал»':'company'};
 function AccountMark({inspector}){
@@ -44,7 +51,7 @@ function Login({onLogin,theme}){
     else {setInfo('');setError('Проверьте логин и пароль демоаккаунта.');}
   }
   return <main className="login-page"><section className="login-panel">
-    <Brand/>{theme}<h1>Вход в кабинет</h1><p className="hint">Введите логин и пароль сотрудника.</p>
+    <div className="login-top"><Brand/>{theme}</div><h1>Вход в кабинет</h1><p className="hint">Введите логин и пароль сотрудника.</p>
     <form onSubmit={submit}><label>Логин<input name="username" required autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Введите логин"/></label>
     <label>Пароль<input type="password" name="password" required autoComplete="current-password" placeholder="Введите пароль"/></label>
     {error&&<p role="alert" className="login-error">{error}</p>}<button className="btn">Войти</button></form>
@@ -98,15 +105,15 @@ function Workspace({logout,theme}){
 }
 function App(){
   const [signed,setSigned]=useState(()=>Object.keys(accounts).includes(sessionStorage.getItem(sessionKey)));
-  const [dark,setDark]=useState(()=> {
+  const [themeMode,setThemeMode]=useState(()=> {
     const saved=localStorage.getItem(themeKey);
-    return saved?saved==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+    return themes.some(([mode])=>mode===saved)?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
   });
-  const theme=<ThemeSwitch dark={dark} onToggle={()=>setDark(value=>!value)}/>;
+  const theme=<ThemeSwitch value={themeMode} onChange={setThemeMode}/>;
   React.useLayoutEffect(()=>{
-    document.documentElement.dataset.theme=dark?'dark':'light';
-    localStorage.setItem(themeKey,dark?'dark':'light');
-  },[dark]);
+    document.documentElement.dataset.theme=themeMode;
+    localStorage.setItem(themeKey,themeMode);
+  },[themeMode]);
   if(!signed)return <Login theme={theme} onLogin={login=>{sessionStorage.setItem(sessionKey,login);setSigned(true);}}/>;
   return <Workspace theme={theme} logout={()=>{sessionStorage.removeItem(sessionKey);location.hash='';setSigned(false);document.title='Вход · ЖКХ Pulse';}}/>;
 }
