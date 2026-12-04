@@ -15,6 +15,7 @@ stats.parquet
 venv/
 .venv/
 env/
+parser.py
 
 # Кэш Python
 __pycache__/
