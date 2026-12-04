@@ -1,3 +1,4 @@
+import {AddressSearch} from './AddressSearch.jsx';
 import React,{useState} from 'react';
 import {stages,stageOf} from './supervision.js';
 import {state,visibleProblems,address,normalize,formatDate} from './model.js';
@@ -10,12 +11,13 @@ export function InspectorHome(){
 }
 export function Supervision({initialStatus}){
   const [filter,setFilter]=useState(stages[initialStatus]?initialStatus:''),[query,setQuery]=useState('');
-  const cases=visibleProblems().filter(p=>{
+  const stageCases=visibleProblems().filter(p=>{
     const stage=stageOf(p,state.clock);
-    return (filter?stage===filter:!['archive','closed'].includes(stage))&&normalize([p.id,address(p),p.title,p.reason].join(' ')).includes(normalize(query));
+    return (filter?stage===filter:!['archive','closed'].includes(stage));
   });
+  const cases=stageCases.filter(p=>normalize([p.id,address(p),p.title,p.reason].join(' ')).includes(normalize(query.trim())));
   return <><Heading title="Дела жилищного надзора" sub="Откройте карточку, чтобы рассмотреть обращение, проверить отчёт или оформить результат осмотра."/>
-    <Panel title="Фильтры"><div className="filters"><input type="search" aria-label="Поиск дела" placeholder="Номер, адрес или тема" value={query} onChange={e=>setQuery(e.target.value)}/><FilterPicker label="Этап надзора" value={filter} onChange={setFilter} options={ [['','Все открытые дела'],...Object.entries(stages).map(([k,[v]])=>[k,v])] }/></div></Panel>
+    <Panel title="Фильтры"><div className="filters"><AddressSearch label="Поиск дела" placeholder="Номер, адрес или тема" value={query} onChange={setQuery} options={stageCases.map(address)}/><FilterPicker label="Этап надзора" value={filter} onChange={setFilter} options={ [['','Все открытые дела'],...Object.entries(stages).map(([k,[v]])=>[k,v])] }/></div></Panel>
     <Panel title="Очередь инспектора"><Table cols={['Дело','Основание передачи','Этап надзора','Следующее действие']} rows={cases.map(p=>[<Link to="problem" id={p.id}>{p.id} · {p.title} · {address(p)}</Link>,p.reason,<Badge p={p}/>,stages[stageOf(p,state.clock)][1]])} empty="Дел по выбранным условиям нет."/></Panel></>;
 }
 export function InspectorGuide(){
@@ -29,4 +31,23 @@ export function InspectorGuide(){
     ['Архив решённых задач','Закрытые дела старше трёх месяцев с фильтрами по сезону и году.'],
     ['Уведомления','Колокольчик открывает сообщения о сроках. Назначение выездов и результаты проверок доступны в карточке.']
   ]}/></Panel><Panel title="Этапы надзора"><Table cols={['Статус','Что происходит дальше']} rows={Object.values(stages).map(([label,note])=>[label,note])}/></Panel></>;
+}
+
+export function CompanyGuide(){
+  return <><Heading title="Справка УК" sub="Работа в демонстрационном кабинете управляющей компании."/>
+    <Panel title="Разделы кабинета"><Table cols={['Раздел','Возможности']} rows={[
+      ['Главная','Счётчики по статусам, ближайшие сроки и список обращений. Откройте карточку, чтобы принять задачу в работу и оформить отчёт.'],
+      ['Статистика','Рост количества жалоб и сводка по домам. Используйте поиск по адресу и фильтр статуса.'],
+      ['Дома','Введите часть адреса или выберите дом из списка, чтобы открыть его активные проблемы.'],
+      ['Входящие письма','Запросы ЖКХ, вложения и ссылки на связанные обращения.'],
+      ['История действий','Поиск событий по адресу или номеру карточки, типу события и датам.'],
+      ['Архив решённых задач','Закрытые задачи старше трёх месяцев с фильтрами по сезону и году.'],
+      ['Уведомления','Колокольчик открывает сообщения о новых проблемах и сроках. Нажмите на уведомление, чтобы перейти к карточке.']
+    ]}/></Panel>
+    <Panel title="Статусы обращений"><Table cols={['Статус','Что происходит дальше']} rows={[
+      ['В ожидании','Откройте карточку и примите задачу в работу.'],
+      ['В работе','Зафиксируйте выполненные работы и сохраните отчёт.'],
+      ['В надзоре','Передайте письменный отчёт с фото или видео. Если ЖКХ вернёт отчёт, исправьте замечания и отправьте новый. После третьего возврата решение принимает инспектор по итогам выезда.'],
+      ['Решено','Работы завершены. Через три календарных месяца карточка переходит в архив.']
+    ]}/></Panel></>;
 }

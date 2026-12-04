@@ -1,3 +1,4 @@
+import {AddressSearch} from './AddressSearch.jsx';
 import {RegisterAppeal} from './ServicePlan.jsx';
 import {Problems} from './Problems.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
@@ -26,11 +27,12 @@ export function Overview({initialStatus,initialSlide=0}) {
 }
 export function Statistics(){
   const [query,setQuery]=useState(''),[scope,setScope]=useState('');
-  const matching=visibleProblems().filter(p=>normalize(address(p)).includes(normalize(query.trim())));
+  const problems=visibleProblems();
+  const matching=problems.filter(p=>normalize(address(p)).includes(normalize(query.trim())));
   const cases=matching.filter(p=>activeProblem(p)&&(!scope||p.status===scope));
   return <><Heading title="Статистика"/>
   <Panel title="Фильтры"><div className="filters">
-    <input type="search" aria-label="Поиск по адресу" placeholder="Поиск по адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
+    <AddressSearch label="Поиск по адресу" value={query} onChange={setQuery} options={problems.map(address)}/>
     {(query||scope)&&<button className="secondary" onClick={()=>{setQuery('');setScope('');}}>Сбросить фильтры</button>}
   </div></Panel>
   <Panel title="Дома с резким ростом жалоб" sub="От трёх жалоб за последние семь дней при росте вдвое относительно среднего за неделю в предыдущие 28 дней."><Table cols={['Адрес','За 7 дней','Среднее за неделю ранее']} rows={complaintSpikes(matching).map(h=>[h.label,h.recent,(h.previous/4).toLocaleString('ru-RU')])} empty="Домов с таким ростом жалоб нет."/></Panel>
@@ -38,28 +40,34 @@ export function Statistics(){
 </>;
 }
 export function Houses({p}) {
-  const [query,setQuery]=useState(''),[open,setOpen]=useState(false);
+  const [query,setQuery]=useState('');
   const houses=[...new Map(visibleProblems().map(c=>[address(c),c])).values()];
   const related=visibleProblems().filter(c=>activeProblem(c)&&address(c)===address(p));
   return <><Heading title="Дома" sub="Каталог объектов, активные проблемы и история по адресу."/><div className="columns side-first">
-  <Panel title="Поиск дома"><div className="house-search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false);}} onKeyDown={e=>{if(e.key==='Escape')setOpen(false);}}>
-    <input className="picker" type="search" aria-label="Поиск дома" aria-expanded={open} role="combobox" aria-controls="house-options" placeholder={address(p)} value={open?query:address(p)} onFocus={()=>{setQuery('');setOpen(true);}} onClick={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}} onKeyDown={e=>{if(e.key==='ArrowDown'){e.preventDefault();setOpen(true);requestAnimationFrame(()=>document.querySelector('#house-options a')?.focus());}}}/>
-    {open&&<div className="house-list" id="house-options" role="listbox" aria-label="Адреса">{houses.filter(c=>normalize(address(c)).includes(normalize(query))).map(c=><a role="option" aria-selected={address(c)===address(p)} key={c.id} href={'#houses/'+c.id} onClick={()=>setOpen(false)}>{address(c)}</a>)}{!houses.some(c=>normalize(address(c)).includes(normalize(query)))&&<p>Адресов не найдено.</p>}</div>}</div></Panel>
+  <Panel title="Поиск дома"><div className="filters">
+    <AddressSearch label="Поиск дома" placeholder={address(p)} value={query} onChange={setQuery} options={houses.map(address)}
+      onSelect={selected=>{setQuery('');location.hash='houses/'+houses.find(c=>address(c)===selected).id;}}/>
+  </div></Panel>
   <div className="stack"><Panel title={address(p)}><p>Калининград · {organization}</p><b>{related.reduce((n,c)=>n+c.messages.length,0)} обращений по дому</b></Panel>
   <Panel title="Активные проблемы"><Table cols={['Проблема','Обращения','Статус']} rows={related.filter(c=>c.status!=='closed').map(c=>[<Link to="problem" id={c.id}>{c.title}</Link>,c.messages.length,<Badge p={c}/>])}/></Panel>
   {isInspector()&&<Panel title="История надзора" sub="Протоколы сопоставлены с домом по адресу."><Table cols={['Дата','Протокол','Тема','Результат']} rows={address(p)==='ул. Лесная, 12'?[['14 окт','Демо № 018','Лифтовое оборудование','Решение внесено']]:[]}/></Panel>}</div></div></>;
 }
 export function Journal() {
-  const [query,setQuery]=useState(''),[type,setType]=useState('');
+  const [query,setQuery]=useState(''),[type,setType]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState('');
+  const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kaliningrad'});
   const history=visibleEvents();
   const events=history.filter(e=>{
     const p=state.problems.find(c=>c.id===e.id);
     const key=normalize(p?p.id+' '+address(p):'');
-    return (!type||e.type===type)&&normalize(query).split(/\s+/).every(word=>key.includes(word));
+    const day=from||to?calendar.format(Date.parse(e.time)):'';
+    return (!from||day>=from)&&(!to||day<=to)&&(!type||e.type===type)&&normalize(query).split(/\s+/).every(word=>key.includes(word));
   });
   return <><Heading title="История действий" sub="История обращений, действий УК и передачи карточек в надзор."/><Panel title="События"><div className="filters">
   <input type="search" aria-label="Поиск по номеру карточки или адресу" placeholder="Поиск по номеру или адресу" value={query} onChange={e=>setQuery(e.target.value)}/>
-  <FilterPicker label="Тип события" value={type} onChange={setType} options={ [['','Все типы событий'],...[...new Set(history.map(e=>e.type))].map(t=>[t,t])] }/></div>
+  <FilterPicker label="Тип события" value={type} onChange={setType} options={ [['','Все типы событий'],...[...new Set(history.map(e=>e.type))].map(t=>[t,t])] }/>
+  <label className="date-filter">С <input type="date" aria-label="Дата начала" value={from} max={to||undefined} onChange={e=>setFrom(e.target.value)}/></label>
+  <label className="date-filter">По <input type="date" aria-label="Дата окончания" value={to} min={from||undefined} onChange={e=>setTo(e.target.value)}/></label>
+  </div>
   <Table cols={['Дата и время','Кто','Карточка','Событие']} rows={events.map(e=>[formatDate(e.time,true),e.actor,e.id&&<Link to="problem" id={e.id}>{e.id}</Link>,e.description])} empty="Событий не найдено"/>
-  {!events.length&&<button className="secondary" onClick={()=>{setType('');setQuery('');}}>Сбросить фильтры</button>}</Panel></>;
+  {(query||type||from||to)&&<button className="secondary" onClick={()=>{setType('');setQuery('');setFrom('');setTo('');}}>Сбросить фильтры</button>}</Panel></>;
 }

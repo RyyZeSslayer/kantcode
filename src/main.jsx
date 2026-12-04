@@ -1,4 +1,4 @@
-import {InspectorHome,InspectorGuide,Supervision} from './Inspector.jsx';
+import {CompanyGuide,InspectorHome,InspectorGuide,Supervision} from './Inspector.jsx';
 import React,{useEffect,useState,useSyncExternalStore} from 'react';
 import {createRoot} from 'react-dom/client';
 import {appointmentNotice,sessionKey,activeProblem,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
@@ -16,7 +16,7 @@ const pages=[
   ['supervision','▤','Надзор',Supervision],
   ['letters','✉','Письма',Letters],['journal','≡','История действий',Journal],['archive','▤','Архив решённых задач',Archive],['inbox','✉','Входящие письма',Mailbox],['guide','?','Справка инспектора',InspectorGuide]
 ];
-const restricted=new Set(['supervision','import','access','letters','guide']);
+const restricted=new Set(['supervision','import','access','letters']);
 
 function Brand(){return <div className="brand"><b className="brand-mark">Ж</b>ЖКХ Pulse</div>;}
 function Login({onLogin}){
@@ -47,7 +47,8 @@ function Workspace({logout}){
   const initialStatus=new URLSearchParams(query).get('status') || '';
   const [menu,setMenu]=useState(false);
   const inspector=isInspector();
-  const accessible=pages.filter(([key])=>inspector ? key!=='inbox' : !restricted.has(key));
+  const accessible=pages.filter(([key])=>inspector ? key!=='inbox' : !restricted.has(key))
+    .map(page=>!inspector&&page[0]==='guide'?['guide','?','Справка УК',CompanyGuide]:page);
   const home='home';
   const page=route==='problem'?['problem','','Карточка проблемы',Detail]:accessible.find(([k])=>k===route);
   const [key,,title,PageScreen]=page || accessible.find(([k])=>k===home);
