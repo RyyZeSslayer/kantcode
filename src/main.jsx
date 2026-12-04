@@ -1,8 +1,9 @@
 import {Icon} from './Icon.jsx';
+import {VisitCalendar} from './Calendar.jsx';
 import {CompanyGuide,InspectorHome,InspectorGuide,Supervision} from './Inspector.jsx';
 import React,{useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {createRoot} from 'react-dom/client';
-import {appointmentNotice,sessionKey,activeProblem,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
+import {sessionKey,activeProblem,isInspector,visibleProblems,subscribe,snapshot,updateDeadlines} from './model.js';
 import {Archive,Detail} from './Problems.jsx';
 import {Overview,Statistics,Houses,Journal} from './Workspace.jsx';
 import {Letters,Mailbox} from './Operations.jsx';
@@ -15,10 +16,10 @@ const accounts={demo:'Кабинет УК',inspector:'Жилищный надз�
 
 const pages=[
   ['home','Главная',Overview],['statistics','Статистика',Statistics],['houses','Дома',Houses],
-  ['supervision','Надзор',SupervisionScreen],
+  ['supervision','Надзор',SupervisionScreen],['calendar','Календарь',VisitCalendar],
   ['letters','Письма',Letters],['journal','История действий',Journal],['archive','Архив решённых задач',Archive],['inbox','Входящие письма',Mailbox],['guide','Справка инспектора',InspectorGuide]
 ];
-const restricted=new Set(['supervision','access','letters']);
+const restricted=new Set(['supervision','calendar','access','letters']);
 
 // Only one server page is loaded at a time. Never import real appeals into the demo model.
 // Local Vite defaults to the existing HTTP API for reading. Override with a tunnel
@@ -47,7 +48,7 @@ const staticDemo=!import.meta.env.VITE_APPEALS_API_BASE&&
   (location.protocol==='file:'||location.hostname.endsWith('.github.io'));
 
 function SupervisionScreen(props){
-  const [view,setView]=useState('appeals');
+  const [view,setView]=useState(props.initialStatus?'workflow':'appeals');
   if(staticDemo)return <Supervision {...props}/>;
   return <>
     <div role="group" aria-label="Раздел надзора" style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:16}}>
@@ -60,17 +61,15 @@ function SupervisionScreen(props){
 
 function Brand(){return <div className="brand"><b className="brand-mark">Ж</b>ЖКХ Pulse</div>;}
 const themeKey='pulse.theme';
-const rgbChannels=['--rgb-page','--rgb-panel','--rgb-control','--rgb-accent'];
 const themes=[
   ['light','Светлая тема','sun'],
-  ['dark','Тёмная тема','moon'],
-  ['rgb','RGB-тема',null]
+  ['dark','Тёмная тема','moon']
 ];
 function ThemeSwitch({value,onChange}){
   return <div className="theme-switch" role="group" aria-label="Тема оформления">
-    {themes.map(([mode,label,icon])=><button key={mode} type="button" aria-label={label} title={mode==='rgb'?'RGB-тема · быстрая смена цветов':label}
+    {themes.map(([mode,label,icon])=><button key={mode} type="button" aria-label={label} title={label}
       aria-pressed={mode===value} onClick={()=>onChange(mode)}>
-      {icon?<Icon name={icon}/>:<span className="rgb-symbol" aria-hidden="true"/>}
+      <Icon name={icon}/>
     </button>)}
   </div>;
 }
@@ -117,7 +116,6 @@ function Workspace({logout,theme}){
   const [key,title,PageScreen]=page || accessible.find(([k])=>k===home);
   const Screen=inspector&&key==='home'?InspectorHome:PageScreen;
   const cases=visibleProblems();
-  const visits=inspector?cases.filter(c=>c.visitPlannedAt && c.status==='review'):[];
   const p=id ? cases.find(c=>c.id===id) : (key==='letters'?(cases.find(activeProblem)||cases[0]):key==='houses'?(cases.find(activeProblem)||cases[0]):cases[0]);
   const unavailable=(!page && !!route) || (['problem','houses','letters'].includes(key) && (!p || (key==='problem' && !id)));
   useEffect(()=>{
@@ -138,54 +136,19 @@ function Workspace({logout,theme}){
       {theme}<Notifications cases={cases}/><AccountMark inspector={inspector}/><button className="logout" onClick={logout}>Выйти</button>
     </div>
   </header>
-  <main><div id="view">{visits.some(c=>key!=='problem'||c.id!==id)&&<details className="visit-notice">
-    <summary>Выездные проверки <span>{visits.filter(c=>key!=='problem'||c.id!==id).length}</span></summary>
-    {visits.filter(c=>key!=='problem'||c.id!==id).map(c=><p key={c.id}><a href={'#problem/'+c.id}>{c.title} · ул. {c.street}, {c.house}</a> — {c.visitAt?appointmentNotice(c):'требуется назначить дату и время'}</p>)}
-  </details>}{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем <Icon name="arrow"/></a></section>:<Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+initialStatus} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
+  <main><div id="view">{unavailable?<section><h1>{page && !id && !p?'Карточек пока нет':'Страница недоступна'}</h1><a href={'#'+(inspector?'supervision':'problems')}>К списку проблем <Icon name="arrow"/></a></section>:<Screen initialSlide={requestedRoute==='deadlines'?1:0} key={key+'/'+requestedRoute+'/'+(id||'')+'/'+initialStatus} p={p} initialStatus={initialStatus}/>}</div></main></div></>;
 }
 function App(){
   const [signed,setSigned]=useState(()=>Object.keys(accounts).includes(sessionStorage.getItem(sessionKey)));
   const [themeMode,setThemeMode]=useState(()=> {
     const saved=localStorage.getItem(themeKey);
-    return themes.some(([mode])=>mode===saved)?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    return saved==='rgb'?'dark':themes.some(([mode])=>mode===saved)?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
   });
-  const [rgbRequested,setRgbRequested]=useState(false);
-  const theme=<ThemeSwitch value={themeMode} onChange={mode=>{
-    setRgbRequested(mode==='rgb');
-    setThemeMode(mode);
-  }}/>;
+  const theme=<ThemeSwitch value={themeMode} onChange={setThemeMode}/>;
   React.useLayoutEffect(()=>{
     document.documentElement.dataset.theme=themeMode;
     localStorage.setItem(themeKey,themeMode);
   },[themeMode]);
-  useEffect(()=>{
-    if(themeMode!=='rgb')return;
-    const root=document.documentElement;
-    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-    let timer;
-    const clearColors=()=>rgbChannels.forEach(channel=>root.style.removeProperty(channel));
-    const updateColor=()=>rgbChannels.forEach(channel=>root.style.setProperty(channel,String(Math.floor(Math.random()*360))));
-    function sync(){
-      clearInterval(timer);
-      if(reducedMotion.matches&&!rgbRequested){
-        clearColors();
-      }else if(!document.hidden){
-        updateColor();
-        timer=setInterval(updateColor,10);
-      }
-    }
-    sync();
-    if(reducedMotion.addEventListener)reducedMotion.addEventListener('change',sync);
-    else reducedMotion.addListener(sync);
-    document.addEventListener('visibilitychange',sync);
-    return ()=>{
-      clearInterval(timer);
-      if(reducedMotion.removeEventListener)reducedMotion.removeEventListener('change',sync);
-      else reducedMotion.removeListener(sync);
-      document.removeEventListener('visibilitychange',sync);
-      clearColors();
-    };
-  },[themeMode,rgbRequested]);
   if(!signed)return <Login theme={theme} onLogin={login=>{sessionStorage.setItem(sessionKey,login);setSigned(true);}}/>;
   return <Workspace theme={theme} logout={()=>{sessionStorage.removeItem(sessionKey);location.hash='';setSigned(false);document.title='Вход · ЖКХ Pulse';}}/>;
 }

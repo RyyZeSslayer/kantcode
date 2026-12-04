@@ -19,6 +19,16 @@ export function stageOf(p,now){
   if(p.reports?.at(-1)?.revision)return 'revision';
   return p.inspectorStartedAt?'investigating':'received';
 }
+export const inspectorQueues={
+  schedule:['Требуется назначить выезд','review'],
+  work:['В работе','work'],
+  archive:['В архиве','closed']
+};
+export function inspectorQueueOf(p){
+  if(p.archivedAt)return 'archive';
+  if(p.status!=='review')return null;
+  return p.visitPlannedAt&&!p.visitAt?'schedule':'work';
+}
 export function addInspectorCases(db){
   if(db.inspectorExamples)return false;
   const now=Date.parse(db.clock);

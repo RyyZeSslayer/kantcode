@@ -1,0 +1,76 @@
+import React,{useState} from 'react';
+import {Icon} from './Icon.jsx';
+import {state,address,formatDate,visibleProblems} from './model.js';
+import {inspectorQueueOf} from './supervision.js';
+import {Heading,Panel} from './ui.jsx';
+
+const region='Europe/Kaliningrad';
+const localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:region});
+const monthLabel=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'});
+const dayLabel=new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeZone:'UTC'});
+const timeLabel=new Intl.DateTimeFormat('ru-RU',{timeZone:region,hour:'2-digit',minute:'2-digit'});
+const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+
+export function VisitCalendar(){
+  const today=localDay.format(new Date(state.clock));
+  const [month,setMonth]=useState(today.slice(0,7));
+  const [selected,setSelected]=useState('');
+  const first=new Date(month+'-01T00:00:00Z');
+  const start=(first.getUTCDay()+6)%7;
+  const last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+  const problems=visibleProblems();
+  const unscheduled=problems.filter(p=>inspectorQueueOf(p)==='schedule');
+  const visits=problems.filter(p=>p.visitAt&&inspectorQueueOf(p)==='work')
+    .map(p=>({p,day:localDay.format(new Date(p.visitAt))}))
+    .filter(({day})=>day.startsWith(month))
+    .sort((a,b)=>Date.parse(a.p.visitAt)-Date.parse(b.p.visitAt));
+  const selectedVisits=selected?visits.filter(v=>v.day===selected):visits;
+
+  function moveMonth(delta){
+    const target=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+delta,1));
+    setMonth(target.toISOString().slice(0,7));
+    setSelected('');
+  }
+
+  return <><Heading title="Календарь выездов" sub="Время Калининграда"/>
+    <div className="columns side-first">
+      <section>
+        <div className="calendar-toolbar">
+          <button type="button" className="secondary" aria-label="Предыдущий месяц" onClick={()=>moveMonth(-1)}><Icon name="left"/></button>
+          <h2>{monthLabel.format(first)}</h2>
+          <button type="button" className="secondary" aria-label="Следующий месяц" onClick={()=>moveMonth(1)}><Icon name="right"/></button>
+        </div>
+        <div className="visit-calendar">
+          {weekdays.map(day=><span className="calendar-weekday" key={day}>{day}</span>)}
+          {Array.from({length:start},(_,i)=><span key={'gap-'+i}/>)}
+          {Array.from({length:last},(_,i)=>{
+            const day=month+'-'+String(i+1).padStart(2,'0');
+            const count=visits.filter(v=>v.day===day).length;
+            const label=dayLabel.format(new Date(day+'T00:00:00Z'));
+            return <button type="button" key={day} aria-label={label+(count?' · выездов: '+count:'')}
+              aria-current={day===today?'date':undefined} aria-pressed={day===selected}
+              onClick={()=>setSelected(day===selected?'':day)}>
+              {i+1}{count>0&&<small aria-hidden="true">{count}</small>}
+            </button>;
+          })}
+        </div>
+      </section>
+      <div className="stack">
+        <Panel title={selected?'Выезды · '+formatDate(selected):'Выезды за месяц'}>
+          {selected&&<button type="button" className="secondary" onClick={()=>setSelected('')}>Показать весь месяц</button>}
+          {selectedVisits.length?<ul className="case-list">{selectedVisits.map(({p})=>{
+            const past=Date.parse(p.visitAt)<=Date.parse(state.clock);
+            return <li key={p.id}><div>
+              <strong>{formatDate(p.visitAt)} · {timeLabel.format(new Date(p.visitAt))}</strong>
+              <span>{p.title} · {address(p)}</span>
+            </div><a href={'#problem/'+p.id+'?action=work'}>{past?'Внести результат':'Открыть дело'}</a></li>;
+          })}</ul>:<p className="hint">Выездов на выбранный период нет.</p>}
+        </Panel>
+        <Panel title="Требуется назначить выезд">
+          {unscheduled.length?<ul className="case-list">{unscheduled.map(p=><li key={p.id}><span>{p.title} · {address(p)}</span>
+            <a href={'#problem/'+p.id+'?action=work'}>Назначить</a></li>)}</ul>:<p className="hint">Нет дел без даты выезда.</p>}
+        </Panel>
+      </div>
+    </div>
+  </>;
+}

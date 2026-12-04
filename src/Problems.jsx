@@ -1,4 +1,5 @@
 import {AddressSearch} from './AddressSearch.jsx';
+import {QuickMessage} from './Operations.jsx';
 import {stageOf} from './supervision.js';
 import {ServicePlan} from './ServicePlan.jsx';
 import {WorkReport} from './WorkReport.jsx';
@@ -51,11 +52,10 @@ export function Problems({deadlines=false,initialStatus='',embedded=false}) {
     {!matches.length&&<button className="secondary" onClick={()=>{setCategory('');setQuery('');setStatus('');setFrom('');setTo('');setSort(deadlines?'deadline':'new');}}>Сбросить фильтры</button>}</Panel></>;
 }
 export function Detail({p}) {
-  return <><Heading id="problem-heading" title={p.title} sub={p.id+' · Калининград, '+address(p)}>{isInspector()&&<div className="actions">
-    {stageOf(p,state.clock)==='received'&&<button id="problem-accept" className="btn" onClick={()=>{p.inspectorStartedAt=state.clock;logEvent(p,'Рассмотрение','Дело принято на рассмотрение','Инспектор');save();}}>Принять на рассмотрение</button>}
-    <Link to="letters" id={p.id} button>Подготовить письмо</Link>
-  </div>}</Heading>
+  return <><Heading id="problem-heading" title={p.title} sub={p.id+' · Калининград, '+address(p)}>{isInspector()&&p.status==='review'&&stageOf(p,state.clock)==='received'&&
+    <button id="problem-accept" className="btn" onClick={()=>{p.inspectorStartedAt=state.clock;logEvent(p,'Рассмотрение','Дело принято на рассмотрение','Инспектор');save();}}>Принять на рассмотрение</button>}</Heading>
   <div className={'notice '+(p.status==='review'?'alert':'')}><div><b>{p.reason||statuses[p.status]}</b><p>{p.messages[0].text}</p></div></div>
+  {isInspector()&&p.status==='review'&&<QuickMessage p={p}/>}
   <div className="columns"><Panel title="Связанные обращения" sub={p.messages.length+' в этой карточке'}><Table cols={['Дата','Обезличенный текст','Источник']} rows={p.messages.map(m=>[formatDate(m.date),m.text,m.source])}/></Panel>
   <Panel title="Объект и обработка"><p>УК «Северный квартал»</p><p><Link to="houses" id={p.id}>{address(p)}</Link></p><Badge p={p}/><p>Срок: {formatDate(p.deadline,true)}</p></Panel></div>
   {['demo','inspector'].includes(role())&&<div id="problem-work" tabIndex={-1}><ServicePlan p={p}/><WorkReport p={p}/></div>}<Panel title="Хронология"><Timeline events={visibleEvents().filter(e=>e.id===p.id)}/></Panel></>;

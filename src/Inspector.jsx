@@ -1,38 +1,63 @@
 import {AddressSearch} from './AddressSearch.jsx';
 import React,{useState} from 'react';
-import {stages,stageOf} from './supervision.js';
+import {inspectorQueues,inspectorQueueOf,stageOf} from './supervision.js';
 import {state,visibleProblems,address,normalize,formatDate} from './model.js';
 import {Heading,Panel,Table,Link,Badge,Metrics} from './ui.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 
-export function InspectorHome(){
-  const cases=visibleProblems();
-  return <><Heading title="Главная" sub="Жилищный надзор · дела по этапам проверки"/><Metrics items={Object.entries(stages).map(([key,[label,note,tone]])=>[label,cases.filter(p=>stageOf(p,state.clock)===key).length,note,'supervision?status='+key,tone] )}/><Panel className="table-panel" title="Группы обращений"><Table cols={['№','Проблема и адрес','Обращения','Последнее','Статус']} rows={cases.filter(p=>p.status==='review').sort((a,b)=>b.messages[0].date.localeCompare(a.messages[0].date)).map(p=>[<Link to="problem" id={p.id}>{p.id}</Link>,<Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,p.messages.length,formatDate(p.messages[0].date),<Badge p={p}/>])}/></Panel></>;
-}
-export function Supervision({initialStatus}){
-  const [filter,setFilter]=useState(stages[initialStatus]?initialStatus:''),[query,setQuery]=useState('');
-  const stageCases=visibleProblems().filter(p=>{
-    const stage=stageOf(p,state.clock);
-    return (filter?stage===filter:!['archive','closed'].includes(stage));
-  });
-  const cases=stageCases.filter(p=>normalize([p.id,address(p),p.title,p.reason].join(' ')).includes(normalize(query.trim())));
-  return <><Heading title="Дела жилищного надзора" sub="Откройте карточку, чтобы рассмотреть обращение, проверить отчёт или оформить результат осмотра."/>
-    <Panel title="Фильтры" className="compact-filters"><div className="filters"><AddressSearch label="Поиск дела" placeholder="Номер, адрес или тема" value={query} onChange={setQuery} options={stageCases.map(address)}/><FilterPicker label="Этап надзора" value={filter} onChange={setFilter} options={ [['','Все открытые дела'],...Object.entries(stages).map(([k,[v]])=>[k,v])] }/></div></Panel>
-    <Panel className="table-panel" title="Очередь инспектора"><Table cols={['Дело','Основание передачи','Этап надзора','Следующее действие']} rows={cases.map(p=>[<Link to="problem" id={p.id}>{p.id} · {p.title} · {address(p)}</Link>,p.reason,<Badge p={p}/>,stages[stageOf(p,state.clock)][1]])} empty="Дел по выбранным условиям нет."/></Panel></>;
-}
-export function InspectorGuide(){
-  return <><Heading title="Справка инспектора" sub="Работа в демонстрационном кабинете жилищного надзора."/><Panel title="Разделы кабинета"><Table cols={['Раздел','Возможности']} rows={[
-    ['Главная','Счётчики дел по этапам. Нажмите на показатель, чтобы открыть соответствующую очередь.'],
-    ['Надзор','Поиск по номеру, адресу и теме. В карточке доступны обращения жителей, причина передачи, история, отчёты и действия по делу.'],
-    ['Статистика','Рост количества жалоб по сравнению с четырьмя предыдущими неделями и сводка по домам.'],
-    ['Дома','Выбор и поиск адреса, активные проблемы и сведения о проверках.'],
-    ['Письма','Подготовка запроса, сохранение черновика и отправка текста и вложений в кабинет УК.'],
-    ['История действий','Поиск событий, решений и комментариев по доступным делам.'],
-    ['Архив решённых задач','Закрытые дела старше трёх месяцев с фильтрами по сезону и году.'],
-    ['Уведомления','Колокольчик открывает сообщения о сроках. Назначение выездов и результаты проверок доступны в карточке.']
-  ]}/></Panel><Panel title="Этапы надзора"><Table cols={['Статус','Что происходит дальше']} rows={Object.values(stages).map(([label,note])=>[label,note])}/></Panel></>;
+const actionLabels={
+  received:'Рассмотреть дело',
+  investigating:'Открыть дело',
+  report:'Проверить отчёт',
+  revision:'Посмотреть замечания',
+  schedule:'Назначить выезд',
+  followup:'Назначить выезд',
+  scheduled:'Посмотреть выезд',
+  result:'Внести результат',
+  archive:'Открыть карточку'
+};
+
+function CaseQueue({cases}){
+  return <Panel className="table-panel" title="Очередь дел"><Table cols={['Дело и адрес','Обращения','Следующее действие']}
+    rows={cases.map(p=>[
+      <Link to="problem" id={p.id}>{p.title} · {address(p)}</Link>,
+      p.messages.length,
+      <a href={'#problem/'+p.id+'?action=work'}>{actionLabels[stageOf(p,state.clock)]}</a>
+    ])} empty="В этой очереди пока нет дел."/></Panel>;
 }
 
+export function InspectorHome(){
+  const cases=visibleProblems();
+  const items=Object.entries(inspectorQueues).map(([key,[label,tone]])=>[
+    label,cases.filter(p=>inspectorQueueOf(p)===key).length,null,key==='archive'?'archive':'supervision?status='+key,tone
+  ]);
+  return <><Heading title="Главная" sub="Жилищный надзор"/><Metrics items={items}/></>;
+}
+
+export function Supervision({initialStatus}){
+  const [filter,setFilter]=useState(Object.hasOwn(inspectorQueues,initialStatus)?initialStatus:initialStatus==='followup'?'schedule':initialStatus==='closed'?'archive':'work');
+  const [query,setQuery]=useState('');
+  const stageCases=visibleProblems().filter(p=>inspectorQueueOf(p)===filter);
+  const cases=stageCases.filter(p=>normalize([p.id,address(p),p.title,p.reason||''].join(' ')).includes(normalize(query)));
+  return <><Heading title="Дела жилищного надзора"/>
+    <Panel title="Фильтры" className="compact-filters"><div className="filters">
+      <AddressSearch label="Поиск дела" placeholder="Номер, адрес или тема" value={query} onChange={setQuery} options={stageCases.map(address)}/>
+      <FilterPicker label="Очередь" value={filter} onChange={setFilter} options={Object.entries(inspectorQueues).map(([key,[label]])=>[key,label])}/>
+    </div></Panel>
+    <CaseQueue cases={cases}/>
+  </>;
+}
+
+export function InspectorGuide(){
+  return <><Heading title="Справка инспектора"/><Panel title="Разделы кабинета"><Table cols={['Раздел','Возможности']} rows={[
+    ['Главная','Три рабочие группы. Нажмите на счётчик, чтобы открыть соответствующий список.'],
+    ['Надзор','Откройте дело по адресу или номеру. В списке показано следующее действие.'],
+    ['Календарь','Назначенные выезды и дела, для которых нужно выбрать время.'],
+    ['Письма','Отправка запросов и вложений в кабинет УК. Готовое сообщение доступно прямо в карточке.'],
+    ['История действий','Поиск событий, решений и комментариев по доступным делам.'],
+    ['В архиве','Закрытые дела старше трёх месяцев с фильтрами по сезону и году.']
+  ]}/></Panel></>;
+}
 export function CompanyGuide(){
   return <><Heading title="Справка УК" sub="Работа в демонстрационном кабинете управляющей компании."/>
     <Panel title="Разделы кабинета"><Table cols={['Раздел','Возможности']} rows={[

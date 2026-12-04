@@ -1,13 +1,40 @@
 import {mediaStore,Attachment} from './WorkReport.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
-import {state,activeProblem,isInspector,visibleProblems,statuses,organization,address,save,formatDate,logEvent,importRecords,exampleImport} from './model.js';
+import {state,activeProblem,isInspector,visibleProblems,organization,address,save,formatDate,logEvent} from './model.js';
 import {Heading,Panel,Table} from './ui.jsx';
+
+function messageTemplate(p){
+  return 'Здравствуйте! По обращению '+p.id+' ('+p.title+' · '+address(p)+') просим проверить проблему и сообщить о принятых мерах.\n\n'+p.messages[0].text;
+}
+
+function deliverLetter(p,body,attachments=[],demoEmail=false){
+  state.letters.unshift({id:p.id,body,role:'inspector',recipient:organization,time:state.clock,attachments,...(demoEmail?{demoEmail:true}:{})});
+  logEvent(p,'Письмо',demoEmail?'Сообщение доставлено в кабинет УК. Отправка на email отмечена в демо.':'Письмо доставлено в кабинет УК','Инспектор');
+}
+
+export function QuickMessage({p}){
+  const [feedback,setFeedback]=useState('');
+  const body=messageTemplate(p);
+  const alreadySent=()=>state.letters.some(letter=>letter.id===p.id&&letter.demoEmail&&letter.body===body);
+  const sent=alreadySent();
+  function send(){
+    if(!isInspector()||p.status!=='review'||alreadySent())return;
+    deliverLetter(p,body,[],true);
+    save();
+    setFeedback('Сообщение во «Входящих» УК. Email отмечен как отправленный в демо.');
+  }
+  return <div className="actions message-actions">
+    <button type="button" className="btn" onClick={send} disabled={sent}>{sent?'Сообщение отправлено':'Отправить сообщение'}</button>
+    <a href={'#letters/'+p.id}>Изменить текст или добавить файлы</a>
+    {feedback&&<p role="status">{feedback}</p>}
+  </div>;
+}
 
 export function Letters({p}){
   const key='inspector/'+p.id, recipient=organization;
   const cases=visibleProblems().filter(c=>activeProblem(c)||c.id===p.id);
-  const [body,setBody]=useState(()=>state.drafts[key]??('По адресу '+address(p)+' зарегистрировано обращений: '+p.messages.length+'. Тема — '+p.title+'.\n\n'+p.messages[0].text+'\n\nТекущий статус: '+statuses[p.status]+'. '+p.reason+'\n\nПросим проверить обстоятельства и сообщить о принятых мерах.'));
+  const [body,setBody]=useState(()=>state.drafts[key]??messageTemplate(p));
   const [feedback,setFeedback]=useState(''),[busy,setBusy]=useState(false);
   const [savedFiles,setSavedFiles]=useState(state.letterDraftFiles?.[key]||[]);
   const nearby=cases.filter(c=>c.street===p.street);
@@ -24,15 +51,14 @@ export function Letters({p}){
       const attachments=[...savedFiles,...meta];
       state.letterDraftFiles ||= {};
       if(send){
-        state.letters.unshift({id:p.id,body,role:'inspector',recipient,time:state.clock,attachments});
-        logEvent(p,'Письмо','Письмо доставлено в кабинет УК','Инспектор');
+        deliverLetter(p,body,attachments,true);
         delete state.drafts[key];delete state.letterDraftFiles[key];
       }else{
         state.drafts[key]=body;state.letterDraftFiles[key]=attachments;
       }
       save();input.value='';setSavedFiles(send?[]:attachments);
       if(send)setBody('');
-      setFeedback(send?'Письмо доставлено в кабинет УК.':'Черновик сохранён.');
+      setFeedback(send?'Письмо доставлено в кабинет УК. Email отмечен как отправленный в демо.':'Черновик сохранён.');
     }catch{setFeedback('Сохранить письмо не удалось. Проверьте свободное место в браузере.');}
     finally{setBusy(false);}
 
@@ -46,5 +72,5 @@ export function Letters({p}){
 }
 export function Mailbox({outgoing=false}){
   const letters=state.letters.filter(l=>l.role==='inspector'&&visibleProblems().some(p=>p.id===l.id));
-  return <Panel title={outgoing?'Исходящие письма':'Входящие письма ЖКХ'}>{letters.map((l,i)=><details key={l.time+l.id+i}><summary>{formatDate(l.time,true)} · {l.id} · {outgoing?l.recipient:'Жилищный надзор'}</summary><p style={{whiteSpace:'pre-wrap'}}>{l.body}</p><a href={'#problem/'+l.id}>Открыть обращение</a><div className="media-grid">{l.attachments?.map(f=><Attachment key={f.key} file={f}/>)}</div></details>)}{!letters.length&&<p>Писем пока нет.</p>}</Panel>;
+  return <Panel title={outgoing?'Исходящие письма':'Входящие письма ЖКХ'}>{letters.map((l,i)=><details key={l.time+l.id+i}><summary>{formatDate(l.time,true)} · {l.id} · {outgoing?l.recipient:'Жилищный надзор'}</summary>{outgoing&&l.demoEmail&&<p className="hint">Email · демо-отправка</p>}<p style={{whiteSpace:'pre-wrap'}}>{l.body}</p><a href={'#problem/'+l.id}>Открыть обращение</a><div className="media-grid">{l.attachments?.map(f=><Attachment key={f.key} file={f}/>)}</div></details>)}{!letters.length&&<p>Писем пока нет.</p>}</Panel>;
 }

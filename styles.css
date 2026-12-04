@@ -231,7 +231,7 @@ hr { border:0;border-top:1px solid var(--line);margin:22px 0 }
   --badge-review-bg:#fce5e4;
   --badge-review-ink:#8f2b34;
 }
-:root:is([data-theme="dark"],[data-theme="rgb"]) {
+:root[data-theme="dark"] {
   color-scheme:dark;
   --canvas:#131e2b;
   --surface:#1a2a3a;
@@ -452,10 +452,6 @@ section.dashboard { background:transparent;border:0;padding:0 }
   .timeline li::before { display:none }
   .timeline time { display:block;margin-bottom:3px }
 }
-.visit-notice { margin-bottom:16px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface) }
-.visit-notice summary { align-items:center;color:var(--teal);font-size:13px;font-weight:650;cursor:pointer }
-.visit-notice summary span { min-width:22px;text-align:center;padding:2px 6px;border-radius:4px;background:var(--soft);color:var(--ink) }
-.visit-notice p { margin:9px 0 0;font-size:13px;overflow-wrap:anywhere }
 .page-head .actions { justify-content:flex-end;gap:8px }
 #problem-accept { background:var(--surface);color:var(--teal);border-color:var(--line) }
 #problem-accept:hover { background:var(--soft) }
@@ -474,57 +470,27 @@ section.dashboard { background:transparent;border:0;padding:0 }
   [data-role="inspector"] .metrics small { grid-row:2;grid-column:1/-1 }
 }
 
-.rgb-symbol {
-  width:16px;height:16px;border:1px solid currentColor;border-radius:50%;
-  background:conic-gradient(#ff6578,#ffc465,#5de09a,#55b5ff,#bd84ff,#ff6578)
-}
-:root[data-theme="rgb"] {
-  --rgb-page:270;
-  --rgb-panel:215;
-  --rgb-control:305;
-  --rgb-accent:125;
-  --canvas:hsl(var(--rgb-page),62%,25%);
-  --surface:hsl(var(--rgb-panel),58%,19%);
-  --rgb-input:hsl(var(--rgb-control),63%,24%);
-  --ink:hsl(var(--rgb-accent),78%,96%);
-  --muted:hsl(var(--rgb-control),66%,85%);
-  --line:hsl(var(--rgb-page),58%,48%);
-  --soft:hsl(var(--rgb-control),62%,27%);
-  --teal:hsl(var(--rgb-accent),89%,84%);
-  --accent-fill:hsl(var(--rgb-accent),86%,73%);
-  --accent-hover:hsl(var(--rgb-accent),88%,81%);
-  --on-accent:hsl(var(--rgb-panel),44%,12%);
-  --selected:hsl(var(--rgb-accent),63%,28%);
-  --on-selected:hsl(var(--rgb-page),76%,94%);
-  --notice-bg:hsl(var(--rgb-panel),63%,28%);
-  --alert-bg:hsl(var(--rgb-control),52%,25%);
-  --danger:hsl(var(--rgb-accent),84%,89%);
-  --focus:var(--teal);
-  --rail-bg:hsl(var(--rgb-page),55%,17%);
-  --rail-hover:var(--soft);
-  --rail-selected:var(--selected);
-  --rail-ink:var(--ink);
-  --rail-muted:var(--muted);
-  --rail-accent:var(--teal);
-  --brand-bg:var(--accent-fill);
-  --badge-pending-bg:hsl(var(--rgb-page),66%,28%);
-  --badge-work-bg:hsl(var(--rgb-panel),66%,28%);
-  --badge-closed-bg:hsl(var(--rgb-control),66%,28%);
-  --badge-review-bg:hsl(var(--rgb-accent),66%,28%);
-  --badge-pending-ink:var(--ink);
-  --badge-work-ink:var(--ink);
-  --badge-closed-ink:var(--ink);
-  --badge-review-ink:var(--ink);
-  accent-color:var(--accent-fill)
-}
-[data-theme="rgb"] :is(input,textarea,select,.picker,.logout,.bell-button,#menu,.secondary,.filters>.date-filter,.theme-switch) {
-  background-color:var(--rgb-input)
-}
-[data-theme="rgb"] .brand-mark { color:var(--on-accent) }
-[data-theme="rgb"] .rgb-symbol { background:var(--accent-fill);border-color:var(--focus) }
 @media(max-width:380px){
   .header-tools{gap:4px}
   .header-tools .logout,.header-tools .bell-button{padding-inline:7px}
   .header-tools .theme-switch{gap:1px}
   .header-tools .theme-switch button{width:24px}
 }
+
+
+.calendar-toolbar { display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px }
+.calendar-toolbar h2 { text-align:center }
+.calendar-toolbar .secondary { padding:7px;min-width:36px }
+.visit-calendar { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center }
+.calendar-weekday { color:var(--muted);font-size:12px;padding:4px 0 }
+.visit-calendar button { display:grid;justify-items:center;align-content:center;min-height:44px;padding:3px 0;gap:1px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;font-size:13px }
+.visit-calendar button:hover,.visit-calendar [aria-pressed=true] { background:var(--selected);color:var(--on-selected) }
+.visit-calendar [aria-current=date] { border-color:var(--focus);font-weight:700 }
+.visit-calendar small { min-width:15px;padding:0 2px;border-radius:4px;background:var(--accent-fill);color:var(--on-accent);font-size:10px }
+.case-list { list-style:none;padding:0;margin:10px 0 0 }
+.case-list li { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px }
+.case-list li:last-child { border-bottom:0 }
+.case-list li div { display:grid;gap:3px }
+.case-list a { font-weight:650 }
+.message-actions { margin-bottom:14px }
+.message-actions p { flex-basis:100%;margin:0;color:var(--muted) }

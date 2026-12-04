@@ -1,6 +1,6 @@
-import {stages,stageOf} from './supervision.js';
+import {inspectorQueues,inspectorQueueOf} from './supervision.js';
 import React from 'react';
-import { state,isInspector,statuses, formatDate } from './model.js';
+import { isInspector,statuses, formatDate } from './model.js';
 
 export function focusProblemAction() {
   const action=document.getElementById('problem-accept');
@@ -21,8 +21,8 @@ export function Panel({title, sub, children, className}) {
 }
 export function Badge({p}) {
   if(isInspector()&&(p.status==='review'||p.escalatedAt)){
-    const [label,,color]=stages[stageOf(p,state.clock)];
-    return <span className={'badge '+color}>{label}</span>;
+    const queue=inspectorQueues[inspectorQueueOf(p)];
+    return queue?<span className={'badge '+queue[1]}>{queue[0]}</span>:null;
   }
   return <span className={'badge '+p.status}>{statuses[p.status]}</span>; }
 export function Table({cols, rows, rowClasses=[], empty='Записей нет.'}) {
