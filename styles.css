@@ -588,7 +588,7 @@ section.table-panel { background:var(--surface);border:1px solid var(--line);bor
 .shell .filters { gap:6px }
 .shell .filters>.category { min-width:0;width:auto }
 .shell .grid-table td { font-variant-numeric:tabular-nums }
-@media(min-width:1251px){
+@media(min-width:1440px){
   .sidebar { position:static;width:auto;display:flex;flex-direction:row;align-items:center;padding:8px var(--gutter);gap:26px }
   .sidebar :is(.workspace,footer) { display:none }
   .sidebar .brand { border:0;padding:0;margin:0 }
@@ -640,16 +640,12 @@ section.table-panel { background:var(--surface);border:1px solid var(--line);bor
 .login-panel h1 { letter-spacing:-.04em }
 .login-panel .credentials { padding:16px;border:0;border-radius:10px;background:var(--soft) }
 
-@media(min-width:901px) and (max-width:1250px){
+@media(min-width:901px) and (max-width:1439px){
   .shell { margin-left:0 }
   .sidebar { display:none;top:0 }
   .sidebar.open { display:flex }
   #menu { display:inline-flex;width:40px }
   .menu-shade { display:block;position:fixed;inset:0;background:#14283a33;z-index:2;border:0 }
-}
-@media(min-width:1251px) and (max-width:1440px){
-  .sidebar { gap:16px;padding-inline:16px }
-  .sidebar nav a { gap:6px;padding-inline:7px }
 }
 @media(max-width:440px){
   .shell > header { height:auto;min-height:60px;padding:8px;gap:4px }
@@ -657,17 +653,14 @@ section.table-panel { background:var(--surface);border:1px solid var(--line);bor
   .header-tools { min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:4px }
 }
 
-@media(min-width:1251px){
+@media(min-width:1440px){
   .shell > header { gap:12px;padding-inline:16px;background:#222635 }
   .shell > header .sidebar { flex:1;min-width:0;gap:14px;padding:0;border:0 }
   .shell > header .sidebar nav a { gap:6px;padding-inline:6px }
   .header-tools { flex:none }
   .shell > header .logout,.shell > header .bell-button { background:var(--surface) }
 }
-@media(min-width:1251px) and (max-width:1535px){
-  .sidebar nav a .icon { display:none }
-}
-@media(min-width:1251px) and (max-width:1535px){
+@media(min-width:1440px) and (max-width:1535px){
   .header-tools .demo { display:none }
   .shell > header .sidebar nav a { padding-inline:4px }
 }
