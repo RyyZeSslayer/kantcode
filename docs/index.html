@@ -209,6 +209,159 @@
 :root[data-theme="dark"] .mrk main :is(input,select,textarea):focus {
  border-color:#5b8cff; box-shadow:0 0 0 3px #2f6bff20;
 }
+
+/* MRK interface details: quiet depth, hierarchy and readable controls. */
+.shell.mrk {
+  --mrk-radius:14px;
+  --mrk-elevation:0 12px 34px rgb(10 13 25 / 9%);
+}
+:root[data-theme="dark"] .shell.mrk {
+  --mrk-elevation:0 16px 42px rgb(3 7 18 / 32%);
+  background:
+    radial-gradient(ellipse 52% 40% at 98% -10%,rgb(47 107 255 / 11%),transparent 80%),
+    #111318;
+}
+.mrk main {padding-block:clamp(24px,3vw,42px) 56px;}
+.mrk-stack {gap:20px;}
+.mrk main h1 {font-size:clamp(28px,3.4vw,42px);line-height:1.13;letter-spacing:-.052em;}
+.mrk main h2 {letter-spacing:-.025em;}
+.mrk-sub {margin:9px 0 0;line-height:1.55;font-size:13px;}
+.mrk main section,.mrk-panel {
+  border-radius:var(--mrk-radius);
+  box-shadow:var(--mrk-elevation);
+  transition:border-color .2s,box-shadow .2s;
+}
+:root[data-theme="dark"] .mrk main section,
+:root[data-theme="dark"] .mrk-panel {
+  background:linear-gradient(145deg,#242b37 0%,#20242c 62%);
+  border-color:#384659;
+}
+.mrk main section:hover,.mrk-panel:hover {
+  border-color:color-mix(in srgb,var(--line) 62%,var(--focus) 38%);
+}
+.mrk main section > h2:first-child,.mrk-panel > h2:first-child {
+  padding-bottom:12px;margin-bottom:14px;
+  border-bottom:1px solid var(--line);
+}
+.mrk nav button {letter-spacing:.005em;}
+:root[data-theme="dark"] .mrk nav button[aria-current] {
+  box-shadow:0 5px 18px rgb(47 107 255 / 22%);
+}
+.mrk-tools > button,.mrk-tools select {
+  transition:background .18s,border-color .18s;
+}
+.mrk main button {transition:background .18s,border-color .18s,box-shadow .18s;}
+.mrk main button:active:not(:disabled) {filter:brightness(.94);}
+.mrk main button:disabled {opacity:.48;cursor:not-allowed;box-shadow:none;}
+.mrk main .primary {
+  min-height:42px;border-radius:9px;box-shadow:0 5px 17px rgb(47 107 255 / 12%);
+}
+.mrk main .mrk-actions {gap:8px;}
+.mrk main .mrk-actions > button {
+  min-height:40px;border-radius:9px;font-weight:650;
+}
+.mrk main .mrk-actions > button[aria-pressed="true"] {
+  box-shadow:inset 0 -2px var(--focus),0 0 0 1px var(--focus);
+}
+.mrk main .mrk-list {
+  display:grid;gap:7px;margin-top:18px;
+}
+.mrk main .mrk-row {
+  min-height:68px;padding:14px 16px;border:1px solid var(--line);
+  border-radius:11px;gap:14px;background:var(--surface);
+  transition:background .18s,border-color .18s,box-shadow .18s,transform .18s;
+}
+.mrk main .mrk-row + .mrk-row {margin:0;}
+.mrk main .mrk-row:hover {
+  padding-inline:16px;background:var(--soft);
+  border-color:var(--focus);
+  box-shadow:0 6px 20px rgb(20 35 70 / 12%);
+  transform:translateY(-1px);
+}
+.mrk main .mrk-row span:first-child {gap:5px;min-width:0;}
+.mrk main .mrk-row strong {font-size:15px;line-height:1.4;overflow-wrap:anywhere;}
+.mrk main .mrk-row small {color:var(--muted);line-height:1.35;}
+.mrk main .mrk-row > span:last-of-type:not(:first-child) {
+  font-size:12px;font-weight:700;letter-spacing:.01em;
+  border-radius:999px;background:var(--soft);padding:7px 10px;
+}
+.mrk main .mrk-alerts {gap:12px;}
+.mrk main .mrk-alerts button {
+  flex:1 1 220px;min-height:62px;padding:14px 18px;
+  border:1px solid var(--line);border-left:4px solid var(--focus);
+  border-radius:12px;line-height:1.45;font-weight:650;
+  box-shadow:var(--mrk-elevation);
+}
+:root[data-theme="dark"] .mrk main .mrk-alerts button {
+  border-left-color:#5b8cff;background:#222b39;
+}
+.mrk main .mrk-alerts button:hover {border-color:var(--focus);}
+.mrk .mrk-warning {border-radius:10px;line-height:1.55;}
+.mrk main input,.mrk main select,.mrk main textarea {
+  min-height:44px;border-radius:9px;
+}
+.mrk main :is(input,select,textarea):focus-visible {
+  outline:2px solid var(--focus);outline-offset:2px;
+}
+.mrk label {line-height:1.4;gap:8px;}
+.mrk .mrk-letter {
+  background:var(--surface);border-color:var(--line);
+  border-radius:12px;padding:18px;line-height:1.6;
+}
+.mrk details > summary {
+  display:list-item;border-radius:9px;line-height:1.45;
+  transition:background .18s,border-color .18s;
+}
+.mrk details > summary:hover {background:var(--selected);}
+.mrk details[open] > summary {border-color:var(--focus);}
+.mrk main table {border-spacing:0;border-collapse:separate;}
+.mrk main table thead th {
+  padding:13px 14px;font-size:12px;line-height:1.5;
+  color:var(--muted);background:var(--soft);letter-spacing:.025em;
+}
+.mrk main table tbody td {
+  padding:14px;line-height:1.5;border-bottom:1px solid var(--line);
+}
+.mrk main table tbody tr:last-child td {border-bottom:0;}
+.mrk main table tbody tr {transition:background .18s;}
+.mrk main table tbody tr:hover {background:var(--soft);}
+.mrk .mrk-cols {gap:18px;}
+.mrk .mrk-month {gap:7px;}
+.mrk .mrk-month small {font-weight:750;letter-spacing:.02em;}
+.mrk main .mrk-month button {
+  min-height:46px;border-radius:10px;
+  font-variant-numeric:tabular-nums;
+}
+.mrk main .mrk-month button[aria-pressed="true"] {
+  background:var(--selected);border-color:var(--focus);
+  box-shadow:inset 0 0 0 1px var(--focus);
+}
+.mrk .systemic-kpi {
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;box-shadow:var(--mrk-elevation);
+}
+.mrk .systemic-kpi strong {font-variant-numeric:tabular-nums;letter-spacing:-.04em;}
+.mrk .systemic-map {border:1px solid var(--line);border-radius:14px;}
+.mrk :is(.systemic-controls,.systemic-table-wrap) {max-width:100%;}
+:root[data-theme="dark"] .mrk {
+  scrollbar-color:#425575 #111318;
+}
+@media(max-width:700px) {
+  .mrk main {padding:18px 12px 40px;}
+  .mrk-stack {gap:14px;}
+  .mrk main section,.mrk-panel {padding:16px;}
+  .mrk main .mrk-row {padding:12px;gap:8px;}
+  .mrk main .mrk-row:hover {padding-inline:12px;transform:none;}
+  .mrk main .mrk-alerts button {flex-basis:100%;}
+  .mrk main table tbody td {padding:7px 4px;}
+  .mrk .mrk-month {gap:4px;}
+  .mrk main .mrk-month button {min-height:40px;padding:5px 2px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .mrk main button,.mrk main .mrk-row,.mrk main section,
+  .mrk-panel,.mrk details > summary,.mrk main table tbody tr {transition:none;}
+  .mrk main .mrk-row:hover {transform:none;}
+}
 </style>
 </head><body style="margin:0"><div id="root"></div><script type="module">function demoStorage(name) {
   try {
