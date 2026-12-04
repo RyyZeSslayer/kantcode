@@ -12,7 +12,7 @@ from email import policy
 from email.parser import BytesParser
 from email.message import EmailMessage
 from pathlib import Path
-from contextlib import closing
+from contextlib import closing, contextmanager
 from app.ai import ROOT, GigaRanker, enabled, response_json
 
 log = logging.getLogger(__name__)
@@ -109,11 +109,24 @@ def process(conn, uid, raw):
             conn.execute("UPDATE mail SET status='sent' WHERE uid=?",(uid,))
         conn.commit()
 
+@contextmanager
+def pop_connection():
+    pop = poplib.POP3_SSL('pop.gmail.com', 995, timeout=30, context=ssl.create_default_context())
+    try:
+        yield pop
+    finally:
+        try:
+            pop.quit()
+        except (OSError, poplib.error_proto):
+            pop.close()
+
 def poll():
-    with closing(db()) as conn, poplib.POP3_SSL('pop.gmail.com',995,timeout=30,context=ssl.create_default_context()) as pop:
+    with closing(db()) as conn, pop_connection() as pop:
         pop.user(os.environ['EMAIL_ADDRESS'])
         pop.pass_(os.environ['EMAIL_APP_PASSWORD'])
-        for line in pop.uidl()[1]:
+        entries = pop.uidl()[1]
+        log.info('POP connected; %d messages available', len(entries))
+        for line in entries:
             number, uid = line.decode('ascii').split()
             uid = os.environ['EMAIL_ADDRESS'] + ':' + uid
             if conn.execute('SELECT 1 FROM mail WHERE uid=?',(uid,)).fetchone():
@@ -122,13 +135,14 @@ def poll():
             process(conn,uid,raw)
 
 def main():
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
     if not enabled('EMAIL_ENABLED'):
         raise SystemExit('Set EMAIL_ENABLED=true')
     while True:
         try:
             poll()
         except Exception as exc:
-            log.error('Mail poll failed: %s',type(exc).__name__)
+            log.error('Mail poll failed: %s (%s)', type(exc).__name__, str(exc).replace(os.getenv('EMAIL_APP_PASSWORD') or '\\0', '[redacted]'))
         time.sleep(max(15,int(os.getenv('EMAIL_POLL_INTERVAL','60'))))
 
 if __name__ == '__main__':
