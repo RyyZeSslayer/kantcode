@@ -711,3 +711,8 @@ section.table-panel { background:var(--surface);border:1px solid var(--line);bor
 .live-cases header { display:flex; align-items:center; gap:1rem; position:static; }
 .live-cases header strong { margin-right:auto; }
 .live-cases section { overflow-x:auto; }
+
+.shell.map-shell { margin-inline-start:0 }
+.map-shell > header { background:var(--surface) }
+.map-shell .brand { margin:0;color:var(--ink) }
+.map-shell .systemic-map { height:clamp(320px,64vh,760px) }
