@@ -1,0 +1,618 @@
+import React, { useEffect, useRef, useState } from "react";
+import { SystemicStatistics } from "../SystemicStatistics.jsx";
+import { Icon } from "../Icon.jsx";
+import { Case } from "./Case.jsx";
+import { dateOf, plusDays, status, overdueParties } from "./workflow.js";
+import {
+  demoPeople,
+  demoDirectory,
+  demoList,
+  demoDetail,
+  demoMutate,
+} from "./demo.js";
+import { territories } from "./territories.js";
+import "./desk.css";
+
+const base = (import.meta.env.VITE_MRK_API_URL || "/api/mrk").replace(
+  /\/$/,
+  "",
+);
+async function api(path, token, data, signal) {
+  let r;
+  try {
+    r = await fetch(base + path, {
+      method: data ? "POST" : "GET",
+      headers: {
+        ...(token ? { Authorization: "Basic " + token } : {}),
+        ...(data ? { "Content-Type": "application/json" } : {}),
+      },
+      body: data ? JSON.stringify(data) : undefined,
+      cache: "no-store",
+      signal,
+    });
+  } catch {
+    throw Error("Нет соединения с сервером МРК.");
+  }
+  const body = await r.json().catch(() => null);
+  if (!r.ok || !body) throw Error(body?.error || "Рабочий API МРК недоступен.");
+  return body;
+}
+const demoAdmin = { login: "Администратор", role: "admin" };
+const dayLabel = (d) => (d ? d.split("-").reverse().join(".") : "—");
+function Calendar({ visits, open, now }) {
+  const [day, setDay] = useState(dateOf(now)),
+    [month, setMonth] = useState(day.slice(0, 7));
+  const first = month + "-01",
+    offset = (new Date(first + "T12:00Z").getUTCDay() + 6) % 7;
+  function shift(n) {
+    const d = new Date(first + "T12:00Z");
+    d.setUTCMonth(d.getUTCMonth() + n);
+    const s = d.toISOString().slice(0, 10);
+    setMonth(s.slice(0, 7));
+    setDay(s);
+  }
+  const onDay = visits.filter((v) => v.start.startsWith(day));
+  return (
+    <div className="mrk-cols">
+      <section>
+        <div className="mrk-actions">
+          <button aria-label="Предыдущий месяц" onClick={() => shift(-1)}>
+            ‹
+          </button>
+          <h2>
+            {new Date(first + "T12:00Z").toLocaleDateString("ru-RU", {
+              year: "numeric",
+              month: "long",
+            })}
+          </h2>
+          <button aria-label="Следующий месяц" onClick={() => shift(1)}>
+            ›
+          </button>
+        </div>
+        <div className="mrk-month">
+          {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
+            <small key={d}>{d}</small>
+          ))}
+          {Array.from({ length: 42 }, (_, i) => {
+            const d = plusDays(first, i - offset);
+            if (!d.startsWith(month)) return <span key={d} />;
+            const n = visits.filter((v) => v.start.startsWith(d)).length;
+            return (
+              <button
+                key={d}
+                aria-pressed={d === day}
+                onClick={() => setDay(d)}
+              >
+                {Number(d.slice(-2))}
+                {n > 0 && <b> · {n}</b>}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+      <section>
+        <h2>{dayLabel(day)}</h2>
+        {onDay.length ? (
+          onDay.map((v) => (
+            <button
+              className="mrk-row"
+              onClick={() => open(v.id)}
+              key={v.id + "-" + v.start}
+            >
+              {v.start.slice(11)} · {v.address}
+            </button>
+          ))
+        ) : (
+          <p>Выездов на этот день нет.</p>
+        )}
+      </section>
+    </div>
+  );
+}
+export function Desk({ theme }) {
+  const [mode, setMode] = useState("demo"),
+    [actor, setActor] = useState(demoAdmin),
+    [token, setToken] = useState(""),
+    [page, setPage] = useState("Дела"),
+    [c, setC] = useState(null),
+    [data, setData] = useState(() => demoList(demoAdmin)),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
+    [before, setBefore] = useState(0),
+    [filter, setFilter] = useState("Все"),
+    [search, setSearch] = useState(""),
+    [pub, setPub] = useState(territories);
+  const [tick, setTick] = useState(0),
+    generation = useRef(0);
+  const now = new Date().toISOString(),
+    demo = mode === "demo";
+  function reset() {
+    generation.current++;
+    setC(null);
+    setBusy(false);
+    setError("");
+    setNotice("");
+    setBefore(0);
+    setFilter("Все");
+    setSearch("");
+  }
+  function chooseRole(login) {
+    reset();
+    const who = login === "admin" ? demoAdmin : { login, role: "inspector" };
+    setActor(who);
+    setData(demoList(who));
+    setPage("Дела");
+  }
+  function changeMode() {
+    reset();
+    setToken("");
+    setPage("Дела");
+    setMode(demo ? "live" : "demo");
+    setActor(demoAdmin);
+    setData(demo ? null : demoList(demoAdmin));
+  }
+  useEffect(() => {
+    if (!demo && !token) return;
+    let dead = false,
+      timer;
+    const ctrl = new AbortController();
+    async function refresh() {
+      try {
+        const next = demo
+          ? demoList(actor)
+          : await api("/cases?before=" + before, token, null, ctrl.signal);
+        if (!dead) setData(next);
+      } catch (e) {
+        if (!dead) setError(e.message);
+      }
+      if (!dead) timer = setTimeout(refresh, 10000);
+    }
+    refresh();
+    return () => {
+      dead = true;
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [mode, token, actor, before, tick]);
+  useEffect(() => {
+    if (page !== "Территории") return;
+    let dead = false;
+    setPub(territories);
+    api("/territories")
+      .then((d) => {
+        if (!dead) setPub(d);
+      })
+      .catch(() => {
+        if (!dead)
+          setNotice("Показаны территории. Сервер назначений недоступен.");
+      });
+    return () => {
+      dead = true;
+    };
+  }, [page]);
+  async function login(e) {
+    e.preventDefault();
+    const f = new FormData(e.target),
+      bytes = new TextEncoder().encode(f.get("login") + ":" + f.get("pass")),
+      t = btoa(String.fromCharCode(...bytes));
+    setBusy(true);
+    setError("");
+    const gen = generation.current;
+    try {
+      const next = await api("/cases", t);
+      if (gen !== generation.current) return;
+      setToken(t);
+      setActor(next.actor);
+      setData(next);
+    } catch (e) {
+      if (gen === generation.current) setError(e.message);
+    } finally {
+      if (gen === generation.current) setBusy(false);
+    }
+  }
+  async function open(id) {
+    setError("");
+    setNotice("");
+    const gen = ++generation.current;
+    try {
+      const d = demo ? demoDetail(id, actor) : await api("/cases/" + id, token);
+      if (gen === generation.current) setC(d);
+    } catch (e) {
+      if (gen === generation.current) setError(e.message);
+    }
+  }
+  async function act(a) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const gen = generation.current;
+    try {
+      const next = demo
+        ? await demoMutate(c.id, c.revision, a, actor)
+        : await api("/cases/" + c.id, token, { ...a, revision: c.revision });
+      if (gen !== generation.current) return;
+      setC(next);
+      setTick((n) => n + 1);
+      setNotice("Изменения сохранены.");
+    } catch (e) {
+      if (gen === generation.current) setError(e.message);
+    } finally {
+      if (gen === generation.current) setBusy(false);
+    }
+  }
+  function navigate(p) {
+    reset();
+    setPage(p);
+  }
+  const rows = data?.rows || [],
+    active = data?.active || [],
+    visits = (
+      data?.visits ||
+      [...new Map([...active, ...rows].map((i) => [i.id, i])).values()].flatMap(
+        (i) => i.visits.map((v) => ({ ...v, id: i.id, address: i.address })),
+      )
+    ).sort((a, b) => a.start.localeCompare(b.start));
+  const queue =
+    filter === "Все"
+      ? rows
+      : active.filter((i) =>
+          filter === "Расхождения"
+            ? i.stage === "conflict"
+            : filter === "Нет ответа"
+              ? i.stage === "waiting" && overdueParties(i, now).length
+              : filter === "К ответу"
+                ? i.stage === "final"
+                : i.deadline < dateOf(now),
+        );
+  const visible = queue.filter((i) =>
+    (i.id + " " + i.topic + " " + i.address)
+      .toLowerCase()
+      .includes(search.toLowerCase()),
+  );
+  const logged = demo || !!token;
+  return (
+    <div className="shell map-shell mrk">
+      <header>
+        <div className="brand">
+          <b className="brand-mark">
+            <Icon name="houses" />
+          </b>
+          МРК
+        </div>
+        <nav aria-label="Разделы">
+          {[
+            "Дела",
+            ...(logged && actor.role === "inspector"
+              ? ["Мои выезды", "Календарь"]
+              : []),
+            "Территории",
+            "Карта",
+          ].map((p) => (
+            <button
+              key={p}
+              aria-current={page === p ? "page" : undefined}
+              onClick={() => navigate(p)}
+            >
+              {p}
+            </button>
+          ))}
+        </nav>
+        <div className="mrk-tools">
+          {demo && (
+            <select
+              aria-label="Учебный кабинет"
+              value={actor.role === "admin" ? "admin" : actor.login}
+              onChange={(e) => chooseRole(e.target.value)}
+            >
+              <option value="admin">Демо · администратор</option>
+              {Object.entries(demoPeople).map(([v, s]) => (
+                <option key={v} value={v}>
+                  Демо · {s}
+                </option>
+              ))}
+            </select>
+          )}
+          <button onClick={changeMode}>
+            {demo ? "Рабочий вход" : "Открыть демо"}
+          </button>
+          {!demo && token && (
+            <button
+              onClick={() => {
+                reset();
+                setToken("");
+                setData(null);
+              }}
+            >
+              Выйти
+            </button>
+          )}
+          {theme}
+        </div>
+      </header>
+      <main className="mrk-stack">
+        {error && (
+          <div role="alert" className="mrk-warning">
+            {error}{" "}
+            {c && <button onClick={() => open(c.id)}>Обновить карточку</button>}
+          </div>
+        )}
+        {notice && <p role="status">{notice}</p>}
+        {logged &&
+          c &&
+          (() => {
+            const fresh =
+              data?.active?.find((i) => i.id === c.id) ||
+              data?.rows?.find((i) => i.id === c.id);
+            return (
+              fresh &&
+              fresh.revision > c.revision && (
+                <div role="status" className="mrk-warning">
+                  Поступили изменения по этому делу.{" "}
+                  <button onClick={() => open(c.id)}>
+                    Показать обновления
+                  </button>
+                </div>
+              )
+            );
+          })()}
+        {page === "Карта" ? (
+          <SystemicStatistics />
+        ) : page === "Территории" ? (
+          <>
+            <h1>Территории и инспекторы</h1>
+            <section>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Территория</th>
+                    <th>Закреплённый инспектор</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pub.map((d) => (
+                    <tr key={d.id}>
+                      <td>{d.name}</td>
+                      <td>{d.inspectorName || "Нет подтверждённых данных"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </>
+        ) : !logged ? (
+          <section className="mrk-login">
+            <h1>Рабочий вход</h1>
+            <form onSubmit={login}>
+              <label>
+                Логин
+                <input name="login" autoComplete="username" required />
+              </label>
+              <label>
+                Пароль
+                <input
+                  name="pass"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                />
+              </label>
+              <button className="primary" disabled={busy}>
+                Войти
+              </button>
+            </form>
+          </section>
+        ) : c ? (
+          <Case
+            key={c.id + "-" + c.revision}
+            c={c}
+            actor={actor}
+            directory={data?.directory || demoDirectory}
+            visits={visits}
+            now={now}
+            act={act}
+            busy={busy}
+            demo={demo}
+            smartSlot={async () =>
+              (await api("/cases/" + c.id + "/slot", token, {})).start
+            }
+            fail={setError}
+            draft={async (kind) =>
+              (await api("/cases/" + c.id + "/draft", token, { kind })).body
+            }
+            back={() => {
+              generation.current++;
+              setC(null);
+              setBusy(false);
+              setNotice("");
+              setError("");
+            }}
+          />
+        ) : (
+          <>
+            <div>
+              <h1>
+                {page === "Дела"
+                  ? actor.role === "admin"
+                    ? "Обращения жителей"
+                    : "Дела инспектора"
+                  : page}
+              </h1>
+              <p className="mrk-sub">
+                {demo
+                  ? "Демонстрационный кабинет · письма остаются в демопочте"
+                  : actor.login + " · рабочий кабинет"}
+              </p>
+            </div>
+            {page === "Календарь" ? (
+              <>
+                <Calendar visits={visits} open={open} now={now} />
+                <section>
+                  <h2>Запланировать выезд</h2>
+                  {active
+                    .filter((i) => ["assigned", "repeat"].includes(i.stage))
+                    .map((i) => (
+                      <button
+                        className="mrk-row"
+                        key={i.id}
+                        onClick={() => open(i.id)}
+                      >
+                        № {i.id} · {i.address}
+                      </button>
+                    ))}
+                </section>
+              </>
+            ) : page === "Мои выезды" ? (
+              <section>
+                {visits.length ? (
+                  visits.map((v) => (
+                    <button
+                      className="mrk-row"
+                      key={v.id + v.start}
+                      onClick={() => open(v.id)}
+                    >
+                      {v.start.replace("T", " ")} ·{" "}
+                      {v.repeat ? "Повторный" : "Первичный"} · {v.address}
+                    </button>
+                  ))
+                ) : (
+                  <p>Выездов пока нет.</p>
+                )}
+              </section>
+            ) : (
+              <>
+                {actor.role === "admin" &&
+                  page === "Дела" &&
+                  active.some(
+                    (i) =>
+                      i.stage === "conflict" ||
+                      (i.stage === "waiting" && overdueParties(i, now).length),
+                  ) && (
+                    <div
+                      className="mrk-alerts"
+                      aria-label="Уведомления администратора"
+                    >
+                      {active.some((i) => i.stage === "conflict") && (
+                        <button onClick={() => setFilter("Расхождения")}>
+                          <Icon name="bell" />
+                          Ответы расходятся ·{" "}
+                          {active.filter((i) => i.stage === "conflict").length}
+                        </button>
+                      )}
+                      {active.some(
+                        (i) =>
+                          i.stage === "waiting" &&
+                          overdueParties(i, now).length,
+                      ) && (
+                        <button onClick={() => setFilter("Нет ответа")}>
+                          <Icon name="journal" />
+                          Истёк срок ответа ·{" "}
+                          {
+                            active.filter(
+                              (i) =>
+                                i.stage === "waiting" &&
+                                overdueParties(i, now).length,
+                            ).length
+                          }
+                        </button>
+                      )}
+                    </div>
+                  )}
+                {data?.help?.length > 0 && (
+                  <section>
+                    <h2>Помощь соседнему участку</h2>
+                    {data.help.map((n) => (
+                      <p key={n.id}>
+                        № {n.id} ·{" "}
+                        {n.inspector === actor.login
+                          ? "Вам передано дело соседнего участка"
+                          : n.home === actor.login
+                            ? "Дело вашего участка взял соседний инспектор"
+                            : "Назначен инспектор соседнего участка"}
+                      </p>
+                    ))}
+                  </section>
+                )}
+                <section>
+                  <div className="mrk-actions">
+                    {[
+                      "Все",
+                      "Расхождения",
+                      "Нет ответа",
+                      "К ответу",
+                      "Просрочено",
+                    ].map((k) => (
+                      <button
+                        key={k}
+                        aria-pressed={filter === k}
+                        onClick={() => setFilter(k)}
+                      >
+                        {k}
+                        {k === "Расхождения"
+                          ? " · " +
+                            active.filter((i) => i.stage === "conflict").length
+                          : ""}
+                      </button>
+                    ))}
+                    <input
+                      type="search"
+                      aria-label="Поиск по обращениям"
+                      placeholder="Номер, тема или адрес"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                  </div>
+                  {visible.length ? (
+                    <div className="mrk-list">
+                      {visible.map((i) => (
+                        <button
+                          className="mrk-row"
+                          key={i.id}
+                          onClick={() => open(i.id)}
+                        >
+                          <span>
+                            <small>№ {i.id}</small>
+                            <strong>{i.topic || "Обращение"}</strong>
+                            <small>{i.address || "Адрес уточняется"}</small>
+                          </span>
+                          <span
+                            className={i.stage === "conflict" ? "mrk-flag" : ""}
+                          >
+                            {status(i, now)}
+                          </span>
+                          <small>
+                            {i.deadline &&
+                            i.deadline < dateOf(now) &&
+                            i.stage !== "closed"
+                              ? "Просрочено · "
+                              : "До "}
+                            {dayLabel(i.deadline)}
+                          </small>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p>Обращений по этим условиям нет.</p>
+                  )}
+                  {!demo && filter === "Все" && (
+                    <div className="mrk-actions">
+                      {before > 0 && (
+                        <button onClick={() => setBefore(0)}>В начало</button>
+                      )}
+                      {data?.next > 0 && (
+                        <button onClick={() => setBefore(data.next)}>
+                          Следующие обращения
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
