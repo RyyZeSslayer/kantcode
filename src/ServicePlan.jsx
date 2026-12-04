@@ -19,16 +19,18 @@ const timingHints={
   drain:'Ремонт водостока — 5 суток с обнаружения или заявки.',
   quality:'Проверка — в пределах 2 часов, если с жителем не согласовано другое время.',
   bill:'Проверка при обращении. Если сразу провести её невозможно — согласовать время в пределах месяца. При отложенной проверке документы выдаются за 5 рабочих дней после неё.',
+  lighting:'Укажите срок работ по освещению.',
   agreed:'Зафиксируйте срок, согласованный с жителем или установленный договором.'
 };
 const toISO=value=>value?new Date(value+':00+02:00').toISOString():undefined;
 
-function PlanFields({initial,start,options={}}){
-  const [kind,setKind]=useState(initial);
+function PlanFields({initial,start,options={},autoKind}){
+  const [manual,setKind]=useState(null);
+  const kind=manual||autoKind||initial;
   return <><label>Вид заявки<select name="profile" value={kind} onChange={e=>setKind(e.target.value)}>{Object.entries(profiles).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
     <p className="hint">{timingHints[kind]}</p><label>{kind==='lift'?'Регистрация сообщения в лифтовой службе':'Регистрация заявки'} (Калининград)<input name="registeredAt" type="datetime-local" required defaultValue={localInput(start)}/></label>
     {kind==='accident'&&<label>Когда произошло повреждение<input name="damage" type="datetime-local" required defaultValue={options.damage&&localInput(options.damage)}/></label>}
-    {['agreed','lift','accident','bill','quality'].includes(kind)&&<label key={kind}>{kind==='accident'?'Предельное время восстановления подачи по виду услуги':kind==='lift'?'Согласованный срок ремонта лифта':kind==='bill'?'Согласованное время отложенной проверки (при необходимости)':kind==='quality'?'Другое время проверки по согласованию с жителем':'Согласованный срок работ'}<input name="agreed" type="datetime-local" defaultValue={options.agreed&&localInput(options.agreed)}/></label>}</>;
+    {['agreed','lighting','lift','accident','bill','quality'].includes(kind)&&<label key={kind}>{kind==='accident'?'Предельное время восстановления подачи по виду услуги':kind==='lift'?'Согласованный срок ремонта лифта':kind==='bill'?'Согласованное время отложенной проверки (при необходимости)':kind==='quality'?'Другое время проверки по согласованию с жителем':'Согласованный срок работ'}<input name="agreed" type="datetime-local" defaultValue={options.agreed&&localInput(options.agreed)}/></label>}</>;
 }
 function readPlan(form){
   const f=new FormData(form);
@@ -37,6 +39,7 @@ function readPlan(form){
 
 export function RegisterAppeal(){
   const [error,setError]=useState('');
+  const [subject,setSubject]=useState({title:'',text:''});
   function submit(e){
     e.preventDefault();
     try{
@@ -49,8 +52,8 @@ export function RegisterAppeal(){
     }catch(err){setError(err.message);}
   }
   return <details className="register"><summary>Зарегистрировать обращение</summary><form onSubmit={submit}>
-    {Object.entries({street:'Улица',house:'Дом',title:'Тема',text:'Сообщение жителя'}).map(([field,label])=><label key={field}>{label}<input required name={field}/></label>)}
-    <PlanFields initial="inquiry" start={state.clock}/><button className="btn">Зарегистрировать</button>{error&&<p role="alert">{error}</p>}</form></details>;
+    {Object.entries({street:'Улица',house:'Дом',title:'Тема',text:'Сообщение жителя'}).map(([field,label])=><label key={field}>{label}<input required name={field} onChange={e=>{if(field==='title'||field==='text')setSubject({...subject,[field]:e.target.value});}}/></label>)}
+    <PlanFields autoKind={subject.title||subject.text?classify(subject):undefined} initial="inquiry" start={state.clock}/><button className="btn">Зарегистрировать</button>{error&&<p role="alert">{error}</p>}</form></details>;
 }
 
 export function ServicePlan({p}){

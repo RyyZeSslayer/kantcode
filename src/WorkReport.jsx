@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {referUnresolved,appointmentNotice,address,state,isInspector,save,updateDeadlines,afterDays,logEvent,formatDate} from './model.js';
+import {referUnresolved,configurePlan,appointmentNotice,address,state,isInspector,save,updateDeadlines,afterDays,logEvent,formatDate} from './model.js';
+import {classify} from './serviceTimes.js';
 import {Panel} from './ui.jsx';
 
 const templates=[
@@ -21,9 +22,10 @@ export async function mediaStore(mode,operation){
     tx.onabort=()=>reject(tx.error);
   });}finally{db.close();}
 }
-export function Attachment({file}){
+export function Attachment({file,local=false}){
   const [url,setUrl]=useState('');
   useEffect(()=>{
+    if(local){const link=URL.createObjectURL(file);setUrl(link);return ()=>URL.revokeObjectURL(link);}
     if(file.demoSheet){
       const canvas=document.createElement('canvas');
       canvas.width=600;canvas.height=170;
@@ -39,8 +41,11 @@ export function Attachment({file}){
       if(active && blob){link=URL.createObjectURL(blob);setUrl(link);}
     }).catch(()=>{});
     return ()=>{active=false;if(link)URL.revokeObjectURL(link)};
-  },[file.key]);
-  return url?<figure>{file.type.startsWith('video/')?<video controls src={url}/>:file.type.startsWith('image/')?<img src={url} alt={file.name}/>:null}<figcaption><a download={file.name} href={url}>{file.name}</a></figcaption></figure>:<p>{file.name} · файл недоступен</p>;
+  },[file,local]);
+  return url?<figure>{file.type.startsWith('video/')?<video controls playsInline preload="metadata" src={url}/>:file.type.startsWith('image/')?<img src={url} alt={file.name}/>:null}<figcaption><a download={file.name} href={url}>{file.name}</a></figcaption></figure>:<p>{file.name} · файл недоступен</p>;
+}
+export function FilePreviews({files}){
+  return <div className="media-grid">{files.filter(f=>/^(image|video)\//.test(f.type)).map((file,i)=><Attachment key={i+file.name} file={file} local/>)}</div>;
 }
 function Inspection({p}){
   const [outcome,setOutcome]=useState(''),[notes,setNotes]=useState('');
@@ -114,7 +119,12 @@ export function WorkReport({p}){
   }
   function accept(){
     updateDeadlines();if(isInspector()||p.status!=='pending')return;
-    p.status='work';if(!p.steps)p.deadline=afterDays(state.rules.work);logEvent(p,'Принято в работу','Проблема взята в работу');save();
+    if(!p.steps){
+      const kind=classify({title:p.title,text:p.messages.map(m=>m.text).join(' ')});
+      const registered=p.registeredAt||state.events.filter(e=>e.id===p.id&&e.type==='Доставка карточки').at(-1)?.time||state.clock;
+      configurePlan(p,kind,registered,['agreed','lighting'].includes(kind)?{agreed:afterDays(state.rules.work)}:{});
+    }
+    p.status='work';logEvent(p,'Принято в работу','Проблема взята в работу');save();
   }
   async function submit(e){
     e.preventDefault();if(busy||inspector||p.reportsLocked||p.visitPlannedAt||!body.trim())return;
@@ -144,7 +154,7 @@ export function WorkReport({p}){
   {!inspector&&p.reportsLocked&&!p.visitPlannedAt&&<p>Дальнейшие действия определяет жилищный надзор.</p>}
   {p.visitPlannedAt&&(inspector?<Inspection p={p}/>:<p>Приём отчётов завершён. Решение по задаче принимает жилищный надзор.</p>)}
   {!inspector&&review&&!p.awaitingReview&&reports.at(-1)?.revision&&<div className="notice"><div><b>Отчёт возвращён на доработку</b><p>{reports.at(-1).revision.comment}</p></div></div>}
-  {!inspector&&!p.reportsLocked&&!p.visitPlannedAt&&!p.awaitingReview&&(review||p.status==='work')&&<form onSubmit={submit}><p>{review?'Для закрытия задачи ЖКХ проверит письменный отчёт и приложенное фото или видео.':'Отчёт и вложения сохранятся в базе УК.'}</p><div className="actions">{templates.filter((_,i)=>review||i!==2).map(([name,text])=><button type="button" className="secondary" key={name} onClick={()=>setBody(text)}>{name}</button>)}</div><label>Выполненные работы<textarea required value={body} onChange={e=>setBody(e.target.value)}/></label><label>Фото и видео<input type="file" multiple required={review} accept="image/*,video/*" onChange={e=>setFiles([...e.target.files])}/></label><button className="btn" disabled={busy||!body.trim()||(review&&!files.length)}>{review?'Передать отчёт в ЖКХ':'Сохранить отчёт УК'}</button></form>}
+  {!inspector&&!p.reportsLocked&&!p.visitPlannedAt&&!p.awaitingReview&&(review||p.status==='work')&&<form onSubmit={submit}><p>{review?'Для закрытия задачи ЖКХ проверит письменный отчёт и приложенное фото или видео.':'Отчёт и вложения сохранятся в базе УК.'}</p><div className="actions">{templates.filter((_,i)=>review||i!==2).map(([name,text])=><button type="button" className="secondary" key={name} onClick={()=>setBody(text)}>{name}</button>)}</div><label>Выполненные работы<textarea required value={body} onChange={e=>setBody(e.target.value)}/></label><label>Фото и видео<input type="file" multiple required={review} accept="image/*,video/*" onChange={e=>setFiles([...e.target.files])}/></label><FilePreviews files={files}/><button className="btn" disabled={busy||!body.trim()||(review&&!files.length)}>{review?'Передать отчёт в ЖКХ':'Сохранить отчёт УК'}</button></form>}
   {!p.visitPlannedAt&&p.awaitingReview&&<p role="status">Отчёт ожидает проверки ЖКХ.</p>}{error&&<p role="alert">{error}</p>}{visible.map((r,i)=><article key={i}><strong>{formatDate(r.time,true)} · {r.forwarded?'Передан в ЖКХ':'Сохранён в УК'}</strong><p>{r.body}</p>{r.revision&&<p><b>Замечание ЖКХ · {formatDate(r.revision.time,true)}</b><br/>{r.revision.comment}</p>}<div className="media-grid">{r.files.map(f=><Attachment key={f.key} file={f}/>)}</div></article>)}{inspector&&review&&!p.visitPlannedAt&&p.awaitingReview&&<div><label><input style={{width:"auto",justifySelf:"start"}} type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>Я проверил текст отчёта и вложения</label><button className="btn" disabled={!checked} onClick={approve}>Подтвердить решение и закрыть задачу</button>
     <form onSubmit={returnReport}><label>Что нужно исправить<textarea required maxLength={2000} value={comment} onChange={e=>setComment(e.target.value)}/></label>
     <button className="secondary" disabled={!comment.trim()}>Вернуть на доработку</button></form></div>}{!visible.length&&!review&&p.status==='closed'&&<p>Работы завершены.</p>}</Panel>;

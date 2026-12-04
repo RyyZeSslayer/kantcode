@@ -5,6 +5,7 @@ export const profiles={
   sewer:'Засор внутридомовой канализации', chute:'Засор мусоропровода',
   lift:'В лифте застряли люди', roof:'Локальная протечка кровли', drain:'Повреждение водостока',
   quality:'Качество коммунальной услуги, причина неизвестна', bill:'Проверка начислений на личном приёме',
+  lighting:'Освещение подъезда',
   agreed:'Работы по согласованному сроку'
 };
 const holidays=new Set('01-01 01-02 01-03 01-04 01-05 01-06 01-07 01-08 02-23 03-08 05-01 05-09 06-12 11-04'.split(' '));
@@ -28,6 +29,9 @@ export function classify(r){
   if(/засор/.test(text)&&/мусоропровод/.test(text))return 'chute';
   if(/засор/.test(text)&&/канализац|водоотвед/.test(text))return 'sewer';
   if(/протечка кровли/.test(text))return 'roof';
+  if(/водосток/.test(text))return 'drain';
+  if(/освещени|ламп[ауы]|погас свет/.test(text))return 'lighting';
+  if(/начислен/.test(text))return 'bill';
   return 'agreed';
 }
 export function makeSteps(kind,start,{damage,agreed}={}){
@@ -35,6 +39,7 @@ export function makeSteps(kind,start,{damage,agreed}={}){
   const step=(label,due)=>({label,due:due||null});
   switch(kind){
     case 'accident':return [step('Локализовать аварию',at(30)),step('Сообщить жителю срок работ',at(30)),step('Восстановить подачу услуги',agreed),step('Устранить повреждение',damage?new Date(Date.parse(damage)+3*day).toISOString():null)];
+    case 'lighting':return [step('Восстановить освещение подъезда',agreed)];
     case 'sewer':return [step('Устранить засор канализации',at(120))];
     case 'chute':{
       const midnight=Math.floor((Date.parse(start)+offset)/day)*day-offset;

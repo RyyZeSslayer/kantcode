@@ -54,7 +54,14 @@ export function byCasePriority(a,b){
 export function compareInspectorCases(a,b,now){
   const critical=Number(casePriorityOf(b)==='critical')-Number(casePriorityOf(a)==='critical');
   const action=(pendingAction[stageOf(a,now)]??3)-(pendingAction[stageOf(b,now)]??3);
-  return critical||action||byCasePriority(a,b);
+  function recentCount(p){
+    const today=Date.parse(now.slice(0,10));
+    return (p.messages||[]).filter(m=>{
+      const age=today-Date.parse(m.date.slice(0,10));
+      return m.outcome!=='confirmed'&&age>=0&&age<7*86400000;
+    }).length;
+  }
+  return critical||action||byCasePriority(a,b)||recentCount(b)-recentCount(a);
 }
 export function addInspectorCases(db){
   if(db.inspectorExamples)return false;

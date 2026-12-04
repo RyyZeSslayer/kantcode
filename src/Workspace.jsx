@@ -78,7 +78,7 @@ export function Houses({p}) {
   <Panel title="Все обращения по адресу"><Table cols={['Дата','Обращение','Карточка','Статус']} rows={appeals.map(({problem,message})=>[
     formatDate(message.date),message.text,<Link to="problem" id={problem.id}>{problem.id} · {problem.title}</Link>,<Badge p={problem}/>
   ])}/></Panel>
-  {isInspector()&&<Panel title="История надзора" sub="Протоколы сопоставлены с домом по адресу."><Table cols={['Дата','Протокол','Тема','Результат']} rows={address(p)==='ул. Лесная, 12'?[['14 окт','Демо № 018','Лифтовое оборудование','Решение внесено']]:[]}/></Panel>}</div></div></>;
+  {isInspector()&&<Panel title="История надзора" sub="Результаты выездов из карточек дел по этому адресу."><Table cols={['Дата','Дело','Тема','Результат']} rows={related.flatMap(c=>(c.inspections||[]).map(v=>[formatDate(v.time,true),<Link to="problem" id={c.id}>{c.id}</Link>,c.title,v.notes]))} empty="По этому дому пока нет результатов выездных проверок."/></Panel>}</div></div></>;
 }
 export function Journal() {
   const [query,setQuery]=useState(''),[type,setType]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState('');

@@ -24,7 +24,7 @@ const restricted=new Set(['supervision','calendar','access','letters']);
 const registerPages=new Set(['home','statistics','calendar','archive','guide']);
 const sourceKey='pulse.inspector.source';
 
-function Brand(){return <div className="brand"><b className="brand-mark"><Icon name="pulse"/></b>ЖКХ Pulse</div>;}
+function Brand(){return <div className="brand"><b className="brand-mark"><Icon name="houses"/></b>Умное ЖКХ</div>;}
 const themeKey='pulse.theme';
 const themes=[
   ['light','Светлая тема','sun'],
@@ -92,7 +92,7 @@ function Workspace({logout,theme}){
   const p=id ? cases.find(c=>c.id===id) : (key==='letters'?(cases.find(activeProblem)||cases[0]):key==='houses'?(cases.find(activeProblem)||cases[0]):cases[0]);
   const unavailable=(!page && !!route) || (['problem','houses','letters'].includes(key) && (!p || (key==='problem' && !id)));
   useEffect(()=>{
-    document.title=title+' · ЖКХ Pulse';setMenu(false);
+    document.title=title+' · Умное ЖКХ';setMenu(false);
     if(useDemo)updateDeadlines();
     if(new URLSearchParams(query).get('action')==='work')focusProblemAction();else window.scrollTo(0,0);
   },[hash,title,useDemo]);
@@ -129,6 +129,6 @@ function App(){
     localStorage.setItem(themeKey,themeMode);
   },[themeMode]);
   if(!signed)return <Login theme={theme} onLogin={login=>{sessionStorage.setItem(sessionKey,login);setSigned(true);}}/>;
-  return <Workspace theme={theme} logout={()=>{sessionStorage.removeItem(sessionKey);location.hash='';setSigned(false);document.title='Вход · ЖКХ Pulse';}}/>;
+  return <Workspace theme={theme} logout={()=>{sessionStorage.removeItem(sessionKey);location.hash='';setSigned(false);document.title='Вход · Умное ЖКХ';}}/>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

@@ -315,6 +315,22 @@ if(Array.isArray(state.inbox)){
   save();
 }
 
+export function repeatedIssues(problems){
+  const end=Date.parse(recentWindow().end),groups=new Map();
+  for(const p of problems){
+    const dates=p.messages.filter(m=>{
+      const age=end-Date.parse(m.date.slice(0,10));
+      return m.outcome!=='confirmed'&&age>=0&&age<7*86400000;
+    }).map(m=>m.date.slice(0,10));
+    if(!dates.length)continue;
+    const key=issueKey(p);
+    const group=groups.get(key)||{label:address(p),title:p.title,dates:[],ids:[]};
+    group.dates.push(...dates);group.ids.push(p.id);groups.set(key,group);
+  }
+  return [...groups.values()].filter(g=>g.dates.length>=2)
+    .sort((a,b)=>b.dates.length-a.dates.length||a.label.localeCompare(b.label,'ru'));
+}
+
 export function complaintSpikes(problems){
   const houses=new Map();
   const today=Date.parse(recentWindow().end);

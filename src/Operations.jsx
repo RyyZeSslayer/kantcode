@@ -1,5 +1,5 @@
 import {Icon} from './Icon.jsx';
-import {mediaStore,Attachment} from './WorkReport.jsx';
+import {mediaStore,Attachment,FilePreviews} from './WorkReport.jsx';
 import {MonthGrid} from './Calendar.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import React,{useState} from 'react';
@@ -77,6 +77,7 @@ export function Letters({p}){
   const cases=visibleProblems().filter(c=>activeProblem(c)||c.id===p.id);
   const [body,setBody]=useState(()=>state.drafts[key]??messageTemplate(p));
   const [feedback,setFeedback]=useState(''),[busy,setBusy]=useState(false);
+  const [chosen,setChosen]=useState([]);
   const [savedFiles,setSavedFiles]=useState(state.letterDraftFiles?.[key]||[]);
   const nearby=cases.filter(c=>c.street===p.street);
   function open(c){location.hash='letters/'+c.id;}
@@ -97,7 +98,7 @@ export function Letters({p}){
       }else{
         state.drafts[key]=body;state.letterDraftFiles[key]=attachments;
       }
-      save();input.value='';setSavedFiles(send?[]:attachments);
+      save();input.value='';setChosen([]);setSavedFiles(send?[]:attachments);
       if(send)setBody('');
       setFeedback(send?'Письмо доставлено в кабинет УК. Email отмечен как отправленный в демо.':'Черновик сохранён.');
     }catch{setFeedback('Сохранить письмо не удалось. Проверьте свободное место в браузере.');}
@@ -108,7 +109,7 @@ export function Letters({p}){
     <div className="field">Улица<FilterPicker label="Улица" value={p.street} options={[...new Set(cases.map(c=>c.street))].map(s=>[s,'ул. '+s])} onChange={v=>open(cases.find(c=>c.street===v))}/></div>
     <div className="field">Дом<FilterPicker label="Дом" value={p.house} options={[...new Set(nearby.map(c=>c.house))].map(h=>[h,h])} onChange={v=>open(nearby.find(c=>c.house===v))}/></div>
     <div className="field">Проблема<FilterPicker label="Проблема" value={p.id} options={nearby.filter(c=>c.house===p.house).map(c=>[c.id,c.title])} onChange={v=>open(nearby.find(c=>c.id===v))}/></div><p>Получатель</p><strong>{recipient}</strong></Panel>
-    <Panel title="Запрос о проверке" sub="Черновик по выбранному дому"><form onSubmit={submit}><p><b>{p.title} · {address(p)}</b></p><label>Текст письма<textarea required rows={8} value={body} onChange={e=>{setBody(e.target.value);setFeedback('');}}/></label><label>Вложения<input type="file" name="files" multiple/></label>{savedFiles.map(f=><p key={f.key}>{f.name} <button type="button" onClick={()=>setSavedFiles(savedFiles.filter(x=>x.key!==f.key))}>Убрать</button></p>)}<div className="actions"><button className="secondary" disabled={busy} value="draft">Сохранить черновик</button><button className="btn" disabled={busy} value="send">Отправить в УК</button></div><p role="status">{feedback}</p></form></Panel></div>
+    <Panel title="Запрос о проверке" sub="Черновик по выбранному дому"><form onSubmit={submit}><p><b>{p.title} · {address(p)}</b></p><label>Текст письма<textarea required rows={8} value={body} onChange={e=>{setBody(e.target.value);setFeedback('');}}/></label><label>Вложения<input type="file" name="files" multiple onChange={e=>setChosen([...e.target.files])}/></label><FilePreviews files={chosen}/>{savedFiles.map(f=><div key={f.key} className="media-grid"><Attachment file={f}/> <button type="button" onClick={()=>setSavedFiles(savedFiles.filter(x=>x.key!==f.key))}>Убрать</button></div>)}<div className="actions"><button className="secondary" disabled={busy} value="draft">Сохранить черновик</button><button className="btn" disabled={busy} value="send">Отправить в УК</button></div><p role="status">{feedback}</p></form></Panel></div>
     <Mailbox outgoing/></>;
 }
 export function Mailbox({outgoing=false}){

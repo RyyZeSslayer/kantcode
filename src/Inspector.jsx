@@ -2,7 +2,7 @@ import {Icon} from './Icon.jsx';
 import {AddressSearch} from './AddressSearch.jsx';
 import React,{useState} from 'react';
 import {compareInspectorCases,inspectorQueues,inspectorQueueOf,stageOf} from './supervision.js';
-import {state,visibleProblems,address,normalize} from './model.js';
+import {state,visibleProblems,repeatedIssues,address,normalize} from './model.js';
 import {Heading,Panel,Table,Link,PriorityBadge} from './ui.jsx';
 import {FilterPicker} from './FilterPicker.jsx';
 import {RegisterList,registerCount} from './SupervisionRegister.jsx';
@@ -16,6 +16,7 @@ const actionLabels={
   followup:'Назначить выезд',
   scheduled:'Посмотреть выезд',
   result:'Внести результат',
+  closed:'Открыть карточку',
   archive:'Открыть карточку'
 };
 
@@ -26,6 +27,16 @@ function CaseQueue({cases,title='Очередь дел'}){
       <PriorityBadge p={p}/>,
       <a href={'#problem/'+p.id+'?action=work'}>{actionLabels[stageOf(p,state.clock)]}</a>
     ])} empty="В этой очереди пока нет дел."/></Panel>;
+}
+
+function EarlySignals({cases}){
+  const signals=repeatedIssues(state.problems);
+  const visible=new Set(cases.map(p=>p.id));
+  return <Panel className="table-panel" title="Повторные жалобы за 7 дней" sub="Два и более обращения по одной проблеме в одном доме, включая обращения, которые ещё обрабатывает УК.">
+    <Table cols={['Дом','Проблема','Обращения','В надзоре']} rows={signals.map(g=>[
+      g.label,g.title,g.dates.length,g.ids.some(id=>visible.has(id))?g.ids.filter(id=>visible.has(id)).map(id=><Link key={id} to="problem" id={id}>{id} </Link>):'Дело не передано'
+    ])} empty="Повторных жалоб за неделю нет."/>
+  </Panel>;
 }
 
 export function InspectorHome({demo}){
@@ -46,6 +57,7 @@ export function InspectorHome({demo}){
       })}
     </div>
     </div></div>
+    {demo&&<EarlySignals cases={cases}/>}
   </>;
 }
 
@@ -66,7 +78,7 @@ export function Supervision({initialStatus}){
 
 export function InspectorGuide(){
   return <><Heading title="Справка инспектора"/><Panel title="Разделы кабинета"><Table cols={['Раздел','Возможности']} rows={[
-    ['Главная','Нажмите на счётчик, чтобы переключить список дел прямо под ним.'],
+    ['Главная','Выберите очередь дел. В деморежиме ниже показаны дома, где за неделю повторилась одна и та же жалоба.'],
     ['Надзор','Критические дела идут первыми. Далее идут дела, где нужно внести результат выезда или проверить отчёт, и остальные.'],
     ['Календарь','Красным отмечены критические выезды, жёлтым — повышенный приоритет, зелёным — обычный. Если на день назначено несколько выездов, дата получает цвет высшего приоритета.'],
     ['Письма','Отправка запросов и вложений в кабинет УК. Готовое сообщение доступно прямо в карточке.'],
