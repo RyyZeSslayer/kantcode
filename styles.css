@@ -664,3 +664,10 @@ section.table-panel { background:var(--surface);border:1px solid var(--line);bor
   .header-tools .demo { display:none }
   .shell > header .sidebar nav a { padding-inline:4px }
 }
+
+.complaint-bars { display:grid;gap:3px }
+.complaint-bars button { display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) 4ch;align-items:center;gap:12px;padding:8px;text-align:left;color:var(--ink);background:transparent;border:0;border-radius:6px;overflow-wrap:anywhere }
+.complaint-bars button:hover,.complaint-bars button[aria-pressed=true] { background:var(--soft) }
+.complaint-bars b { text-align:right;font-variant-numeric:tabular-nums }
+.bar-track { background:var(--soft);border-radius:8px;height:9px }
+.bar-track i { display:block;height:100%;border-radius:inherit;background:var(--teal) }

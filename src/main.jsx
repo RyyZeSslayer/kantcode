@@ -21,7 +21,7 @@ const pages=[
 ];
 const restricted=new Set(['supervision','calendar','access','letters']);
 
-const registerPages=new Set(['home','calendar','archive','guide']);
+const registerPages=new Set(['home','statistics','calendar','archive','guide']);
 const sourceKey='pulse.inspector.source';
 
 function Brand(){return <div className="brand"><b className="brand-mark"><Icon name="pulse"/></b>ЖКХ Pulse</div>;}

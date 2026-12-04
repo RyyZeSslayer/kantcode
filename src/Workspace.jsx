@@ -1,3 +1,4 @@
+import {ComplaintChart} from './ComplaintChart.jsx';
 import {Icon} from './Icon.jsx';
 import {AddressSearch} from './AddressSearch.jsx';
 import {RegisterAppeal} from './ServicePlan.jsx';
@@ -26,8 +27,9 @@ export function Overview({initialStatus,initialSlide=0}) {
   {!isInspector()&&<RegisterAppeal/>}
   <Problems initialStatus={initialStatus} embedded/></>;
 }
-export function Statistics(){
+export function Statistics({demo=true}){
   const [query,setQuery]=useState(''),[scope,setScope]=useState('');
+  if(!demo)return <><Heading title="Статистика"/><ComplaintChart register/></>;
   const problems=visibleProblems();
   const matching=problems.filter(p=>normalize(address(p)).includes(normalize(query.trim())));
   const cases=matching.filter(p=>activeProblem(p)&&(!scope||p.status===scope));
@@ -36,6 +38,7 @@ export function Statistics(){
     <AddressSearch label="Поиск по адресу" value={query} onChange={setQuery} options={problems.map(address)}/>
     {(query||scope)&&<button className="secondary" onClick={()=>{setQuery('');setScope('');}}>Сбросить фильтры</button>}
   </div></Panel>
+  <ComplaintChart key={query} problems={matching}/>
   <Panel title="Дома с резким ростом жалоб" sub="От трёх жалоб за последние семь дней при росте вдвое относительно среднего за неделю в предыдущие 28 дней."><Table cols={['Адрес','За 7 дней','Среднее за неделю ранее']} rows={complaintSpikes(matching).map(h=>[<Link to="houses" id={h.problemId}>{h.label}</Link>,h.recent,(h.previous/4).toLocaleString('ru-RU')])} empty="Домов с таким ростом жалоб нет."/></Panel>
   <Panel className="table-panel" title="Обращения по домам"><div className="filters"><FilterPicker label="Статус обращений по домам" value={scope} onChange={setScope} options={ [['','Все активные'],['pending','В ожидании'],['work','В работе']] }/></div><Table cols={['Адрес','Проблемы','Обращения','В надзоре']} rows={[...new Set(cases.map(address))].map(a=>{const group=cases.filter(p=>address(p)===a);return [<Link to="houses" id={group[0].id}>{a}</Link>,group.length,group.reduce((n,p)=>n+p.messages.length,0),group.filter(p=>p.status==='review').length]})} empty="По выбранным фильтрам обращений нет."/></Panel>
 </>;
