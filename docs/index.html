@@ -435,6 +435,18 @@ Error generating stack: `+e.message+`
 function mrkDemoProfiles(){
 let [profiles,setProfiles]=(0,b.useState)(()=>{try{let v=JSON.parse(localStorage.getItem("mrk.demo.inspector-profiles.v1")||"[]");return Array.isArray(v)?v.filter(p=>p&&typeof p.login==="string"&&typeof p.name==="string"):[]}catch{return []}}),
 [message,setMessage]=(0,b.useState)("");
+function removeProfile(login) {
+    if (!window.confirm(`Удалить учебный профиль «${login}»?`)) return;
+    try {
+      const current = JSON.parse(localStorage.getItem("mrk.demo.inspector-profiles.v1") || "[]");
+      const next = current.filter(profile => profile?.login !== login);
+      localStorage.setItem("mrk.demo.inspector-profiles.v1", JSON.stringify(next));
+      setProfiles(next.filter(p => p && typeof p.login === "string" && typeof p.name === "string"));
+      setMessage("Учебный профиль удалён.");
+    } catch {
+      setMessage("Не удалось удалить учебный профиль в браузере.");
+    }
+  }
 function create(event){
 event.preventDefault();
 let form=event.currentTarget,fields=new FormData(form),name=String(fields.get("name")||"").trim(),login=String(fields.get("login")||"").trim().toLowerCase();let district=String(fields.get("district")||"");
@@ -449,7 +461,7 @@ return (0,x.jsxs)(`div`,{className:`mrk-stack mrk-profiles`,children:[
 (0,x.jsxs)(`section`,{className:`mrk-profile-note`,role:`note`,children:[(0,x.jsx)(`strong`,{children:`Демонстрационный режим`}),(0,x.jsx)(`p`,{children:`Профили сохраняются только в этом браузере. Они не создают реальные учётные записи и не дают доступа к рабочему серверу. Для настоящего аккаунта войдите через «Рабочий вход» под администратором.`})]}),
 (0,x.jsxs)(`div`,{className:`mrk-cols`,children:[
 (0,x.jsxs)(`section`,{children:[(0,x.jsx)(`h2`,{children:`Создать учебный профиль`}),(0,x.jsxs)(`form`,{onSubmit:create,className:`mrk-stack`,children:[(0,x.jsxs)(`label`,{children:[`ФИО инспектора`,(0,x.jsx)(`input`,{name:`name`,required:!0,maxLength:180,placeholder:`Например, Иванов Иван Иванович`})]}),(0,x.jsxs)(`label`,{children:[`Логин`,(0,x.jsx)(`input`,{name:`login`,required:!0,maxLength:100,pattern:`[a-z0-9][a-z0-9._\\-]*`,autoCapitalize:`none`,autoComplete:`off`,placeholder:`ivanov.i`})]}),(0,x.jsxs)(`label`,{children:[`Округ инспектора`,(0,x.jsxs)(`select`,{name:`district`,required:!0,defaultValue:``,children:[(0,x.jsx)(`option`,{value:``,disabled:!0,children:`Выберите округ`}),mrkDemoDistricts.map(t=>(0,x.jsx)(`option`,{value:t.id,children:t.name},t.id))]})]}),(0,x.jsx)(`p`,{className:`mrk-sub`,children:`В деморежиме округ сохраняется как информация профиля и не меняет реальные назначения.`}),(0,x.jsx)(`button`,{type:`submit`,className:`primary`,children:`+ Создать профиль`})]}),message&&(0,x.jsx)(`p`,{role:`status`,children:message})]}),
-(0,x.jsxs)(`section`,{children:[(0,x.jsxs)(`h2`,{children:[`Созданные профили (`,profiles.length,`)`]}),profiles.length?(0,x.jsx)(`ul`,{className:`mrk-profile-list`,children:profiles.map(p=>(0,x.jsxs)(`li`,{children:[(0,x.jsx)(`strong`,{children:p.name}),(0,x.jsxs)(`small`,{children:[`Логин: `,p.login]}),(0,x.jsxs)(`small`,{children:[`Округ: `,mrkDemoDistricts.find(t=>t.id===p.district)?.name||`Не указан`]}),(0,x.jsx)(`span`,{children:`Учебный профиль`})]},p.login))}):(0,x.jsx)(`p`,{className:`mrk-sub`,children:`Пока нет созданных профилей. Заполните форму слева.`})]})
+(0,x.jsxs)(`section`,{children:[(0,x.jsxs)(`h2`,{children:[`Созданные профили (`,profiles.length,`)`]}),profiles.length?(0,x.jsx)(`ul`,{className:`mrk-profile-list`,children:profiles.map(p=>(0,x.jsxs)(`li`,{children:[(0,x.jsx)(`strong`,{children:p.name}),(0,x.jsxs)(`small`,{children:[`Логин: `,p.login]}),(0,x.jsxs)(`small`,{children:[`Округ: `,mrkDemoDistricts.find(t=>t.id===p.district)?.name||`Не указан`]}),(0,x.jsx)(`span`,{children:`Учебный профиль`}), (0,x.jsx)(`button`,{type:"button",onClick:()=>removeProfile(p.login),children:"Удалить профиль"})]},p.login))}):(0,x.jsx)(`p`,{className:`mrk-sub`,children:`Пока нет созданных профилей. Заполните форму слева.`})]})
 ]})
 ]});
 }

@@ -92,6 +92,18 @@ function loadDemoProfiles() {
 function DemoInspectorProfiles() {
   const [profiles, setProfiles] = useState(loadDemoProfiles);
   const [message, setMessage] = useState("");
+  function removeProfile(login) {
+    if (!window.confirm(`Удалить учебный профиль «${login}»?`)) return;
+    try {
+      const current = JSON.parse(localStorage.getItem("mrk.demo.inspector-profiles.v1") || "[]");
+      const next = current.filter(profile => profile?.login !== login);
+      localStorage.setItem("mrk.demo.inspector-profiles.v1", JSON.stringify(next));
+      setProfiles(loadDemoProfiles());
+      setMessage("Учебный профиль удалён.");
+    } catch {
+      setMessage("Не удалось удалить учебный профиль в браузере.");
+    }
+  }
   function create(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -160,6 +172,7 @@ function DemoInspectorProfiles() {
                 <strong>{p.name}</strong><small>Логин: {p.login}</small>
                 <small>Округ: {territories.find(t => t.id === p.district)?.name || "Не указан"}</small>
                 <span>Учебный профиль</span>
+                <button type="button" onClick={() => removeProfile(p.login)}>Удалить профиль</button>
               </li>)}
             </ul>
           ) : <p className="mrk-sub">Пока нет созданных профилей. Заполните форму слева.</p>}
