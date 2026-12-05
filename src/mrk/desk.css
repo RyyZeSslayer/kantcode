@@ -961,3 +961,37 @@ html { -webkit-text-size-adjust:100%; }
 .mrk-profiles fieldset { min-width:0; border:1px solid var(--line); border-radius:12px; padding:15px; }
 .mrk-profiles fieldset legend { font-weight:750; padding:0 7px; }
 .mrk-profiles input { max-width:100%; }
+.shell.pulse-desk {
+  margin-inline-start: 228px;
+  --teal: #155c59;
+  --selected: #e2f2ef;
+}
+[data-theme="dark"] .pulse-desk { --teal: #80dac2; --selected: #234341; }
+.pulse-rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 3;
+  width: 228px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: #14283a;
+  color: white;
+  padding: 22px 15px 32px;
+}
+.pulse-rail .brand { color: white; }
+.pulse-rail .brand-mark { background: #80dac2; color: #14283a; }
+.pulse-rail nav { display: grid; }
+.pulse-rail nav button { background: transparent; color: #dce8f1; border: 0; justify-content: flex-start; }
+.pulse-rail nav button[aria-current] { background: #24565b; color: white; }
+.pulse-rail nav button[aria-current]::before { background: #80dac2; }
+.shell.pulse-desk > header { background: var(--surface); color: var(--muted); }
+.pulse-desk .mrk-tools > button, .pulse-desk .mrk-tools select { background: var(--surface); border-color: var(--line); color: var(--ink); }
+.pulse-menu { display: none; }
+@media (max-width: 800px) {
+  .shell.pulse-desk { margin-inline-start: 0; }
+  .pulse-rail { position: static; width: auto; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 12px 16px; }
+  .pulse-menu { display: block; background: transparent; border: 1px solid #aac1d1; border-radius: 8px; padding: 8px 12px; color: white; }
+  .pulse-rail nav { grid-column: 1 / -1; margin-top: 12px; }
+  .pulse-rail nav[data-open="false"], .pulse-rail footer, .pulse-rail .workspace { display: none; }
+}

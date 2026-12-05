@@ -135,11 +135,12 @@ const usageSteps = [
   ["2. Найдите нужное дело", "В разделе «Дела» используйте фильтры и поле поиска по номеру, теме или адресу."],
   ["3. Откройте карточку", "Нажмите на строку обращения. В карточке доступны сведения и действия в рамках вашей роли."],
   ["4. Выберите кабинет", "Список «Демо · ...» переключает роли для знакомства с системой. «Рабочий вход» используется отдельно."],
-  ["5. Смените оформление", "Кнопки с солнцем и луной переключают светлую (красную) и тёмную (синюю) темы."],
+  ["5. Смените оформление", "Кнопка темы переключает светлую (красную) и тёмную (синюю) темы."],
 ];
 
 export function Desk({ theme }) {
   const helpRef = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [mode, setMode] = useState("demo"),
     [actor, setActor] = useState(demoAdmin),
     [token, setToken] = useState(""),
@@ -303,15 +304,17 @@ export function Desk({ theme }) {
   );
   const logged = demo || !!token;
   return (
-    <div className="shell map-shell mrk">
-      <header>
+    <div className="shell mrk pulse-desk">
+      <aside className="pulse-rail">
         <div className="brand">
           <b className="brand-mark">
-            <Icon name="houses" />
+            Ж
           </b>
-          МРК
+          ЖКХ Pulse
         </div>
-        <nav aria-label="Разделы">
+        <button className="pulse-menu" aria-expanded={menuOpen} aria-controls="desk-navigation" onClick={() => setMenuOpen(!menuOpen)}>Разделы</button>
+        <div className="workspace">Рабочее пространство</div>
+        <nav id="desk-navigation" data-open={menuOpen} aria-label="Разделы">
           {[
             "Дела",
             ...(logged && actor.role === "inspector"
@@ -325,12 +328,17 @@ export function Desk({ theme }) {
               key={p}
               aria-current={page === p ? "page" : undefined}
               title={sectionDescriptions[p]}
-              onClick={() => navigate(p)}
+              onClick={() => { navigate(p); setMenuOpen(false); }}
             >
+              <Icon name={({ "Дела": "inbox", "Мои выезды": "journal", "Календарь": "calendar", "Инспекторы": "inspector", "Территории": "houses", "Карта": "home" })[p]} />
               {p}
             </button>
           ))}
         </nav>
+        <footer>Калининградская область</footer>
+      </aside>
+      <header>
+        <div className="breadcrumb">Рабочая панель <span>/</span> {page}</div>
         <div className="mrk-tools">
           {demo && (
             <select
