@@ -1,3 +1,4 @@
+import { recordChange } from "./assignments.js";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { pool, transaction } from "./store.js";
@@ -17,13 +18,37 @@ export async function inspectorSession(login, password) {
     ? { login, role: "inspector" } : null;
 }
 
-export async function inspectors(legacy) {
-  const [rows] = await pool.query("SELECT login, display_name AS name FROM mrk_inspectors ORDER BY display_name");
-  return [...Object.entries(legacy).filter(([, a]) => a.role === "inspector")
+export async function retiredInspector(login, db = pool) {
+  const [[row]] = await db.execute("SELECT login FROM mrk_retired_inspectors WHERE login=?", [login]);
+  return Boolean(row);
+}
+
+export async function removeInspector(login, legacy, admin) {
+  if (typeof login !== "string" || !login || login.length > 100)
+    throw fail(400, "Укажите логин инспектора.");
+  await transaction(async db => {
+    const [[account]] = await db.execute("SELECT login FROM mrk_inspectors WHERE login=?", [login]);
+    const configured = Object.hasOwn(legacy, login) ? legacy[login] : null;
+    if ((configured && configured.role !== "inspector") || (!configured && !account) || await retiredInspector(login, db))
+      throw fail(404, "Инспектор не найден.");
+    await db.execute("INSERT INTO mrk_retired_inspectors(login) VALUES(?)", [login]);
+    const [assigned] = await db.query("SELECT id,inspector,inspector_name FROM mrk_territories");
+    await db.execute("UPDATE mrk_territories SET inspector=NULL, inspector_name=NULL WHERE inspector=?", [login]);
+    for (const t of assigned.filter(r => r.inspector === login)) await recordChange(db, assigned, t.id, t.inspector_name || login, null, admin, null);
+    await db.execute("DELETE FROM mrk_inspectors WHERE login=?", [login]);
+  });
+  return { removed: true };
+}
+
+export async function inspectors(legacy, db = pool) {
+  const [rows] = await db.query("SELECT login, display_name AS name FROM mrk_inspectors ORDER BY display_name");
+  const [retired] = await db.query("SELECT login FROM mrk_retired_inspectors");
+  const removed = new Set(retired.map(row => row.login));
+  return [...Object.entries(legacy).filter(([login, a]) => a.role === "inspector" && !removed.has(login))
     .map(([login]) => ({ login, name: login })), ...rows];
 }
 
-export async function saveInspector(input, legacy) {
+export async function saveInspector(input, legacy, admin) {
   const { login, password, areas, previousAreas, create } = input;
   const name = typeof input.name === "string" ? input.name.trim() : "";
   if (typeof login !== "string" || typeof create !== "boolean" ||
@@ -42,6 +67,7 @@ export async function saveInspector(input, legacy) {
     hash = (await derive(password, salt, 64)).toString("hex");
   }
   await transaction(async db => {
+    if (await retiredInspector(login, db)) throw fail(409, "Аккаунт удалён. Выберите другой логин.");
     const [[existing]] = await db.execute("SELECT display_name FROM mrk_inspectors WHERE login=?", [login]);
     const [rows] = await db.query("SELECT id,inspector,inspector_name FROM mrk_territories FOR UPDATE");
     const mine = rows.filter(t => t.inspector === login);
@@ -61,6 +87,8 @@ export async function saveInspector(input, legacy) {
       await db.execute("UPDATE mrk_territories SET inspector=NULL,inspector_name=NULL WHERE id=?", [t.id]);
     for (const id of areas.filter(id => !previousAreas.includes(id)))
       await db.execute("UPDATE mrk_territories SET inspector=?,inspector_name=? WHERE id=?", [login,display,id]);
+    for (const t of mine.filter(t => !areas.includes(t.id))) await recordChange(db, rows, t.id, display, null, admin, null);
+    for (const id of areas.filter(id => !previousAreas.includes(id))) await recordChange(db, rows, id, null, display, admin, login);
   });
   return { saved: true };
 }

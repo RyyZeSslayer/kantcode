@@ -1,3 +1,4 @@
+import { neighbors } from "../../src/mrk/neighbors.js";
 import mysql from "mysql2/promise";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -33,7 +34,7 @@ export async function directory(db = pool) {
   const [rows] = await db.query(
     "SELECT id,name,inspector,inspector_name AS inspectorName,neighbors FROM mrk_territories ORDER BY name",
   );
-  return rows.map((t) => ({ ...t, neighbors: parse(t.neighbors) || [] }));
+  return rows.map((t) => ({ ...t, neighbors: neighbors[t.id] || parse(t.neighbors) || [] }));
 }
 const source =
   " FROM stats s LEFT JOIN mrk_contacts k ON k.appeal_id=s.id LEFT JOIN mrk_building_contacts b ON b.address=s.address AND b.municipality=s.municipality LEFT JOIN mrk_territories t ON t.id=COALESCE(k.area,b.area,LEFT(s.municipality,8)) LEFT JOIN mrk_cases m ON m.appeal_id=s.id ";

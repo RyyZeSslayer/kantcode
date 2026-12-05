@@ -1,9 +1,10 @@
+import { transfer, assignmentHistory } from "./assignments.js";
 import http from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { migrate, pool, directory, detail, lists, mutate } from "./store.js";
 import { makeDraft, planSlot } from "./intelligence.js";
 
-import { inspectorSession, inspectors, saveInspector } from "./inspectors.js";
+import { inspectorSession, inspectors, removeInspector, retiredInspector, saveInspector } from "./inspectors.js";
 
 const accounts = JSON.parse(process.env.MRK_ACCOUNTS || "{}");
 const allowed = new Set(
@@ -33,6 +34,7 @@ async function session(req) {
     !timingSafeEqual(digest(secret), digest(account.secret))
   )
     throw fail(401, "Проверьте рабочий логин и пароль.");
+  if (account.role === "inspector" && await retiredInspector(login)) throw fail(401, "Проверьте рабочий логин и пароль.");
   return { login, role: account.role };
 }
 async function body(req) {
@@ -80,16 +82,25 @@ const server = http.createServer(async (req, res) => {
         })),
       );
     const actor = await session(req);
+    if (path === "/api/mrk/assignments" && req.method === "POST") {
+      if (actor.role !== "admin") throw fail(403, "Только для администратора.");
+      return send(await transfer(await body(req), accounts, actor));
+    }
     if (path === "/api/mrk/inspectors") {
       if (actor.role !== "admin") throw fail(403, "Только для администратора.");
       if (req.method === "GET") return send({ people: await inspectors(accounts), directory: await directory() });
-      if (req.method === "POST") return send(await saveInspector(await body(req), accounts));
+      if (req.method === "POST") {
+        const input = await body(req);
+        if (input.action === "remove") return send(await removeInspector(input.login, accounts, actor.login));
+        return send(await saveInspector(input, accounts, actor.login));
+      }
       throw fail(405, "Метод недоступен.");
     }
     if (path === "/api/mrk/cases" && req.method === "GET")
       return send({
         ...(await lists(actor, Number(url.searchParams.get("before")) || 0)),
         actor,
+        assignmentHistory: await assignmentHistory(actor),
         directory: await directory(),
       });
     const match = /^\/api\/mrk\/cases\/(\d+)(\/draft|\/slot)?$/.exec(path);

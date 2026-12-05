@@ -1,3 +1,6 @@
+import { TerritoryDesk, AssignmentEvents } from "./TerritoryDesk.jsx";
+import { demoProfiles, transferDemo } from "./demoAssignments.js";
+import { neighbors } from "./neighbors.js";
 import React, { useEffect, useRef, useState } from "react";
 import { SystemicStatistics } from "../SystemicStatistics.jsx";
 import { Icon } from "../Icon.jsx";
@@ -206,7 +209,7 @@ export function Desk({ theme }) {
     };
   }, [mode, token, actor, before, tick]);
   useEffect(() => {
-    if (page !== "Территории") return;
+    if (page !== "Территории" || demo || token) return;
     let dead = false;
     setPub(territories);
     api("/territories")
@@ -220,7 +223,7 @@ export function Desk({ theme }) {
     return () => {
       dead = true;
     };
-  }, [page]);
+  }, [page, demo, token]);
   async function login(e) {
     e.preventDefault();
     const f = new FormData(e.target),
@@ -340,7 +343,7 @@ export function Desk({ theme }) {
               onChange={(e) => chooseRole(e.target.value)}
             >
               <option value="admin">Демо · администратор</option>
-              {Object.entries(demoPeople).map(([v, s]) => (
+              {Object.entries({ ...demoPeople, ...Object.fromEntries(demoProfiles().map(p => [p.login,p.name])) }).map(([v, s]) => (
                 <option key={v} value={v}>
                   Демо · {s}
                 </option>
@@ -403,6 +406,13 @@ export function Desk({ theme }) {
             {c && <button onClick={() => open(c.id)}>Обновить карточку</button>}
           </div>
         )}
+        {logged && actor.role === "inspector" && page === "Дела" && !c && <section>
+          <h2>Мои территории и соседи</h2>
+          {(data?.directory || []).filter(t => t.inspector === actor.login).map(t => <details key={t.id}><summary>{t.name}</summary>
+            <ul>{data.directory.filter(r => neighbors[t.id]?.includes(r.id)).map(r => <li key={r.id}>{r.name} · {r.inspectorName || "Инспектор не назначен"}</li>)}</ul></details>)}
+          {!data?.directory?.some(t => t.inspector === actor.login) && <p>Вам пока не назначили территорию.</p>}
+          <h2>Изменения у соседей</h2>{data?.assignmentHistory?.length ? <AssignmentEvents events={data.assignmentHistory} directory={data.directory}/> : <p>Уведомлений пока нет.</p>}
+        </section>}
         {notice && <p role="status">{notice}</p>}
         {logged &&
           c &&
@@ -427,27 +437,14 @@ export function Desk({ theme }) {
         ) : page === "Карта" ? (
           <SystemicStatistics />
         ) : page === "Территории" ? (
-          <>
-            <h1>Территории и инспекторы</h1>
-            <section>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Территория</th>
-                    <th>Закреплённый инспектор</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pub.map((d) => (
-                    <tr key={d.id}>
-                      <td>{d.name}</td>
-                      <td>{d.inspectorName || "Нет подтверждённых данных"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          </>
+          <TerritoryDesk directory={logged ? data?.directory || [] : pub} history={data?.assignmentHistory || []}
+            admin={logged && actor.role === "admin"}
+            loadPeople={async () => demo ? [...Object.entries(demoPeople).map(([login,name]) => ({login,name})), ...demoProfiles()] : (await api("/inspectors", token)).people}
+            transfer={async (t,person) => {
+              if (demo) transferDemo(demoDirectory, t.id, t.inspector, person);
+              else await api("/assignments", token, { area: t.id, previous: t.inspector, login: person?.login || null });
+              setTick(n => n + 1);
+            }}/>
         ) : !logged ? (
           <section className="mrk-login">
             <h1>Рабочий вход</h1>

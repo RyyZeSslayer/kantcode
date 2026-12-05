@@ -1,3 +1,4 @@
+import { assignedDirectory, demoHistory } from "./demoAssignments.js";
 import {
   applyAction,
   createCase,
@@ -32,7 +33,7 @@ function advance(c, a, actor, now, cases = []) {
   return applyAction(c, a, {
     ...actor,
     now,
-    directory: demoDirectory,
+    directory: assignedDirectory(demoDirectory),
     uid,
     loads,
     visits: cases.flatMap((i) => i.visits),
@@ -142,7 +143,8 @@ export function demoList(actor) {
       .map(summary);
   return {
     actor,
-    directory: demoDirectory,
+    assignmentHistory: demoHistory(actor),
+    directory: assignedDirectory(demoDirectory),
     rows,
     active: rows.filter((c) => !["closed", "court"].includes(c.stage)),
     next: 0,
