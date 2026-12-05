@@ -115,7 +115,24 @@ function Calendar({ visits, open, now }) {
     </div>
   );
 }
+const sectionDescriptions = {
+  "Дела": "Здесь находятся обращения. Используйте поиск или фильтры, затем нажмите на строку обращения, чтобы открыть карточку и доступные действия.",
+  "Мои выезды": "Список назначенных выездов инспектора. Нажмите на нужный выезд, чтобы открыть соответствующее дело.",
+  "Календарь": "Переключайте месяцы стрелками, выбирайте дату и открывайте связанные с ней выезды.",
+  "Территории": "Справочник территорий и закреплённых инспекторов.",
+  "Карта": "Просмотр географической информации и статистики. Используйте элементы карты и фильтры внутри раздела.",
+  "Инспекторы": "Управление сведениями об инспекторах в рабочем режиме администратора.",
+};
+const usageSteps = [
+  ["1. Выберите раздел", "Вкладки вверху переключают разделы. Текущий раздел выделен цветом."],
+  ["2. Найдите нужное дело", "В разделе «Дела» используйте фильтры и поле поиска по номеру, теме или адресу."],
+  ["3. Откройте карточку", "Нажмите на строку обращения. В карточке доступны сведения и действия в рамках вашей роли."],
+  ["4. Выберите кабинет", "Список «Демо · ...» переключает роли для знакомства с системой. «Рабочий вход» используется отдельно."],
+  ["5. Смените оформление", "Кнопки с солнцем и луной переключают светлую (красную) и тёмную (синюю) темы."],
+];
+
 export function Desk({ theme }) {
+  const helpRef = useRef(null);
   const [mode, setMode] = useState("demo"),
     [actor, setActor] = useState(demoAdmin),
     [token, setToken] = useState(""),
@@ -300,6 +317,7 @@ export function Desk({ theme }) {
             <button
               key={p}
               aria-current={page === p ? "page" : undefined}
+              title={sectionDescriptions[p]}
               onClick={() => navigate(p)}
             >
               {p}
@@ -310,6 +328,7 @@ export function Desk({ theme }) {
           {demo && (
             <select
               aria-label="Учебный кабинет"
+              title="Выберите демонстрационную роль"
               value={actor.role === "admin" ? "admin" : actor.login}
               onChange={(e) => chooseRole(e.target.value)}
             >
@@ -337,8 +356,39 @@ export function Desk({ theme }) {
             </button>
           )}
           {theme}
+          <button
+            type="button"
+            className="mrk-help-button"
+            aria-haspopup="dialog"
+            onClick={() => helpRef.current?.showModal()}
+          >
+            ⓘ Как пользоваться
+          </button>
         </div>
       </header>
+      <dialog ref={helpRef} className="mrk-help-dialog" aria-labelledby="mrk-help-title">
+        <div className="mrk-help-inner">
+          <div className="mrk-help-top">
+            <h2 id="mrk-help-title">Как пользоваться МРК</h2>
+            <button
+              type="button"
+              className="mrk-help-close"
+              onClick={() => helpRef.current?.close()}
+            >
+              Закрыть ×
+            </button>
+          </div>
+          <p>{sectionDescriptions[page]} Ниже — краткая инструкция.</p>
+          <dl>
+            {usageSteps.map(([title, description]) => (
+              <div key={title}>
+                <dt>{title}</dt>
+                <dd>{description}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </dialog>
       <main className="mrk-stack">
         {error && (
           <div role="alert" className="mrk-warning">
