@@ -87,14 +87,21 @@ function Calendar({ visits, open, now }) {
               <button
                 key={d}
                 aria-pressed={d === day}
+                aria-label={`${dayLabel(d)} — ${n === 0 ? "выездов нет" : `${n} ${n % 10 === 1 && n % 100 !== 11 ? "выезд" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "выезда" : "выездов"}`}`}
                 onClick={() => setDay(d)}
               >
-                {Number(d.slice(-2))}
-                {n > 0 && <b> · {n}</b>}
+                <span className="mrk-calendar-day-number">{Number(d.slice(-2))}</span>
+                {n > 0 && (
+                  <span className="mrk-calendar-visits" aria-hidden="true">
+                    <span className="mrk-calendar-visits-count">{n}</span>
+                    <span className="mrk-calendar-visits-label">выезд{n % 10 === 1 && n % 100 !== 11 ? "" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "а" : "ов"}</span>
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
+        <p className="mrk-calendar-legend">Цифра под датой показывает количество запланированных выездов.</p>
       </section>
       <section>
         <h2>{dayLabel(day)}</h2>
