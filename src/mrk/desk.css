@@ -670,3 +670,90 @@ html { -webkit-text-size-adjust:100%; }
  .mrk nav button,.mrk main .mrk-actions > button,
  .mrk main :is(input,select,textarea),.mrk main .mrk-row {transition:none;}
 }
+
+/* Theme split: editorial red for light mode, cobalt blue for dark mode.
+   Scoped only to dark MRK; existing light-theme styling remains intact. */
+:root[data-theme="dark"] .shell.mrk {
+  --canvas:#10131c;
+  --surface:#1c2331;
+  --ink:#f4f7ff;
+  --muted:#b6c3d9;
+  --line:#37445b;
+  --soft:#283348;
+  --teal:#5b94ff;
+  --focus:#6fa6ff;
+  --selected:#213b65;
+  --on-selected:#e2efff;
+  --accent-fill:#2f6bff;
+  --accent-hover:#5289ff;
+  --on-accent:#ffffff;
+  background:linear-gradient(165deg,#141f34 0%,#10131c 37%,#171d2b 100%);
+}
+:root[data-theme="dark"] .shell.mrk > header {
+  background:#121a29;
+  border-bottom-color:#2f6bff;
+}
+:root[data-theme="dark"] .mrk .brand-mark {
+  background:#2f6bff;
+  color:#ffffff;
+  box-shadow:4px 4px 0 #1d3969;
+}
+:root[data-theme="dark"] .mrk nav {
+  background:#1a2435;
+  border-color:#354767;
+}
+:root[data-theme="dark"] .mrk nav button {
+  color:#e2ebff;
+}
+:root[data-theme="dark"] .mrk nav button:hover:not([aria-current]) {
+  background:#293a58;
+  border-color:#5686d8;
+  color:#fff;
+}
+:root[data-theme="dark"] .mrk nav button[aria-current] {
+  background:#2f6bff;
+  border-color:#2f6bff;
+  color:#fff;
+  box-shadow:0 3px 14px #2f6bff35;
+}
+:root[data-theme="dark"] .mrk-tools > button,
+:root[data-theme="dark"] .mrk-tools select {
+  background:#222c40;
+  color:#f4f7ff;
+  border-color:#3f5275;
+}
+:root[data-theme="dark"] .mrk-tools > button:hover,
+:root[data-theme="dark"] .mrk-tools select:hover {
+  background:#2c3d59;
+  border-color:#6fa6ff;
+}
+:root[data-theme="dark"] .mrk-tools .theme-switch {
+  background:#222c40;
+  border-color:#3f5275;
+}
+:root[data-theme="dark"] .mrk-tools .theme-switch button[aria-pressed="true"] {
+  background:#2f6bff;
+  color:#fff;
+}
+:root[data-theme="dark"] .mrk main section,
+:root[data-theme="dark"] .mrk-panel {
+  background:linear-gradient(155deg,#252e40,var(--surface) 50%);
+  border-color:#3a4961;
+  box-shadow:0 13px 34px #050b184a;
+}
+:root[data-theme="dark"] .mrk main .primary {
+  box-shadow:0 5px 18px #2f6bff29;
+}
+:root[data-theme="dark"] .mrk main :is(input,select,textarea):focus {
+  box-shadow:0 0 0 3px #2f6bff23;
+}
+:root[data-theme="dark"] .mrk main .mrk-alerts button {
+  border-left-color:#2f6bff;
+}
+:root[data-theme="dark"] .mrk main .mrk-alerts button:hover {
+  border-color:#6fa6ff;
+}
+:root[data-theme="dark"] .mrk .mrk-flag,
+:root[data-theme="dark"] .mrk .mrk-warning {
+  border-inline-start-color:#2f6bff!important;
+}
