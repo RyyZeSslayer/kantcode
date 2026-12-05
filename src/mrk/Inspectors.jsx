@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-export function Inspectors({ api, token }) {
+function LiveInspectorProfiles({ api, token }) {
   const [data, setData] = useState(null);
   const [selected, setSelected] = useState("");
   const [areas, setAreas] = useState([]);
@@ -43,20 +43,21 @@ export function Inspectors({ api, token }) {
     }
   }
   return <section className="mrk-stack">
-    <h1>Инспекторы</h1>
+    <h1>Профили инспекторов</h1>
+    <p className="mrk-sub">Создавайте учётные записи для инспекторов и назначайте им округа. Для создания требуется подключённый сервер МРК.</p>
     {message && <p role="status">{message}</p>}
     {data && <form className="mrk-stack" onSubmit={save}>
       <fieldset disabled={busy} className="mrk-stack">
-        <label>Аккаунт инспектора
+        <label>Создать профиль или изменить назначения
           <select value={selected} onChange={e => choose(e.target.value)}>
-            <option value="">Создать аккаунт</option>
+            <option value="">+ Создать новый профиль</option>
             {data.people.map(p => <option key={p.login} value={p.login}>{p.name} ({p.login})</option>)}
           </select>
         </label>
         {!selected && <>
           <label>Имя инспектора<input name="name" required maxLength={180} /></label>
           <label>Логин<input name="login" required maxLength={100} pattern="[a-z0-9][a-z0-9._\-]*" title="Строчные латинские буквы и цифры, после первого знака также точка, дефис и подчёркивание" autoComplete="off" /></label>
-          <label>Пароль · 8 символов<input name="password" type="password" required pattern=".{8}" autoComplete="new-password" /></label>
+          <label>Пароль для входа · ровно 8 символов<input name="password" type="password" required pattern=".{8}" autoComplete="new-password" /></label>
         </>}
         <fieldset><legend>Округа</legend>
           {data.directory.map(t => <label key={t.id} className="mrk-area-choice">
@@ -69,4 +70,90 @@ export function Inspectors({ api, token }) {
       </fieldset>
     </form>}
   </section>;
+}
+
+
+const demoKey = "mrk.demo.inspector-profiles.v1";
+const validLogin = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+
+function loadDemoProfiles() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(demoKey) || "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter(p => p && typeof p.login === "string" && typeof p.name === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function DemoInspectorProfiles() {
+  const [profiles, setProfiles] = useState(loadDemoProfiles);
+  const [message, setMessage] = useState("");
+  function create(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const name = String(fields.get("name") || "").trim();
+    const login = String(fields.get("login") || "").trim().toLowerCase();
+    if (!name || !validLogin.test(login)) {
+      setMessage("Укажите имя и корректный логин латинскими буквами.");
+      return;
+    }
+    if (profiles.some(p => p.login === login) || ["admin", "demo-north", "demo-south"].includes(login)) {
+      setMessage("Этот логин уже используется.");
+      return;
+    }
+    const next = [...profiles, { name, login }];
+    try {
+      localStorage.setItem(demoKey, JSON.stringify(next));
+      setProfiles(next);
+      setMessage("Учебный профиль создан в этом браузере.");
+      form.reset();
+    } catch {
+      setMessage("Не удалось сохранить учебный профиль в браузере.");
+    }
+  }
+  return (
+    <div className="mrk-stack mrk-profiles">
+      <div>
+        <h1>Профили инспекторов</h1>
+        <p className="mrk-sub">Создание и просмотр профилей инспекторов</p>
+      </div>
+      <section className="mrk-profile-note" role="note">
+        <strong>Демонстрационный режим</strong>
+        <p>Профили сохраняются только в этом браузере. Они не создают реальные учётные записи и не дают доступа к рабочему серверу. Для настоящего аккаунта войдите через «Рабочий вход» под администратором.</p>
+      </section>
+      <div className="mrk-cols">
+        <section>
+          <h2>Создать учебный профиль</h2>
+          <form onSubmit={create} className="mrk-stack">
+            <label>ФИО инспектора
+              <input name="name" required maxLength={180} placeholder="Например, Иванов Иван Иванович" />
+            </label>
+            <label>Логин
+              <input name="login" required maxLength={100} pattern="[a-z0-9][a-z0-9._\\-]*" autoCapitalize="none" autoComplete="off" placeholder="ivanov.i" />
+            </label>
+            <button type="submit" className="primary">+ Создать профиль</button>
+          </form>
+          {message && <p role="status">{message}</p>}
+        </section>
+        <section>
+          <h2>Созданные профили ({profiles.length})</h2>
+          {profiles.length ? (
+            <ul className="mrk-profile-list">
+              {profiles.map(p => <li key={p.login}>
+                <strong>{p.name}</strong><small>Логин: {p.login}</small>
+                <span>Учебный профиль</span>
+              </li>)}
+            </ul>
+          ) : <p className="mrk-sub">Пока нет созданных профилей. Заполните форму слева.</p>}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function Inspectors({ api, token, demo = false }) {
+  return demo ? <DemoInspectorProfiles /> : <LiveInspectorProfiles api={api} token={token} />;
 }
