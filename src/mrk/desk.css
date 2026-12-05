@@ -921,3 +921,43 @@ html { -webkit-text-size-adjust:100%; }
  .mrk-calendar-visits-label {display:none;}
  .mrk-calendar-visits-count {min-width:18px;min-height:18px;}
 }
+
+/* Administrator inspector-profile management. */
+.mrk-profiles { gap:18px; }
+.mrk-profiles .mrk-profile-note {
+  border-left:4px solid var(--focus);
+  padding:16px 20px;
+  border-radius:12px;
+}
+.mrk-profiles .mrk-profile-note strong { color:var(--teal); }
+.mrk-profiles .mrk-profile-note p { margin:7px 0 0; line-height:1.55; }
+.mrk-profiles form { gap:12px; }
+.mrk-profiles form label { margin:4px 0; }
+.mrk-profiles .mrk-profile-list {
+  margin:16px 0 0;
+  padding:0;
+  list-style:none;
+  display:grid;
+  gap:9px;
+}
+.mrk-profiles .mrk-profile-list li {
+  border:1px solid var(--line);
+  background:var(--surface);
+  border-radius:11px;
+  padding:14px 16px;
+  display:grid;
+  gap:5px;
+}
+.mrk-profiles .mrk-profile-list strong { font-weight:760; }
+.mrk-profiles .mrk-profile-list small { color:var(--muted); }
+.mrk-profiles .mrk-profile-list li span {
+  color:var(--on-selected);
+  background:var(--selected);
+  border-radius:999px;
+  font-size:12px;
+  padding:4px 9px;
+  justify-self:start;
+}
+.mrk-profiles fieldset { min-width:0; border:1px solid var(--line); border-radius:12px; padding:15px; }
+.mrk-profiles fieldset legend { font-weight:750; padding:0 7px; }
+.mrk-profiles input { max-width:100%; }
