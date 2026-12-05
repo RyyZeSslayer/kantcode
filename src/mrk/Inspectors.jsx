@@ -20,6 +20,22 @@ function LiveInspectorProfiles({ api, token }) {
     setAreas(data.directory.filter(t => t.inspector === login).map(t => t.id));
     setMessage("");
   }
+  async function remove() {
+    if (!selected || !window.confirm(`Удалить профиль «${selected}»? Вход будет закрыт, а округа освободятся.`)) return;
+    setBusy(true);
+    try {
+      await api("/inspectors", token, { action: "remove", login: selected });
+      setSelected("");
+      setAreas([]);
+      setData(null);
+      setMessage("Профиль инспектора удалён.");
+      setVersion(v => v + 1);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function save(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -69,6 +85,7 @@ function LiveInspectorProfiles({ api, token }) {
           </label>)}
         </fieldset>
         <button className="primary">{selected ? "Сохранить округа" : "Создать инспектора"}</button>
+        {selected && <button type="button" onClick={remove}>Удалить профиль</button>}
       </fieldset>
     </form>}
   </section>;

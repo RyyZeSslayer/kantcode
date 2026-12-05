@@ -26,3 +26,7 @@ CREATE TABLE IF NOT EXISTS mrk_inspectors (
  salt CHAR(32) NOT NULL,
  password_hash CHAR(128) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS mrk_retired_inspectors (
+ login VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { migrate, pool, directory, detail, lists, mutate } from "./store.js";
 import { makeDraft, planSlot } from "./intelligence.js";
 
-import { inspectorSession, inspectors, saveInspector } from "./inspectors.js";
+import { inspectorSession, inspectors, removeInspector, retiredInspector, saveInspector } from "./inspectors.js";
 
 const accounts = JSON.parse(process.env.MRK_ACCOUNTS || "{}");
 const allowed = new Set(
@@ -33,6 +33,7 @@ async function session(req) {
     !timingSafeEqual(digest(secret), digest(account.secret))
   )
     throw fail(401, "Проверьте рабочий логин и пароль.");
+  if (account.role === "inspector" && await retiredInspector(login)) throw fail(401, "Проверьте рабочий логин и пароль.");
   return { login, role: account.role };
 }
 async function body(req) {
@@ -83,7 +84,11 @@ const server = http.createServer(async (req, res) => {
     if (path === "/api/mrk/inspectors") {
       if (actor.role !== "admin") throw fail(403, "Только для администратора.");
       if (req.method === "GET") return send({ people: await inspectors(accounts), directory: await directory() });
-      if (req.method === "POST") return send(await saveInspector(await body(req), accounts));
+      if (req.method === "POST") {
+        const input = await body(req);
+        if (input.action === "remove") return send(await removeInspector(input.login, accounts));
+        return send(await saveInspector(input, accounts));
+      }
       throw fail(405, "Метод недоступен.");
     }
     if (path === "/api/mrk/cases" && req.method === "GET")
