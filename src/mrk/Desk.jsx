@@ -160,6 +160,19 @@ export function Desk({ theme }) {
     generation = useRef(0);
   const now = new Date().toISOString(),
     demo = mode === "demo";
+  const inbox = actor.role === "inspector" ? data?.assignmentHistory || [] : [];
+  const inboxKey = "mrk.assignment.read." + mode + "." + actor.login;
+  const [readCounts, setReadCounts] = useState({});
+  let readCount = readCounts[inboxKey];
+  if (readCount === undefined) readCount = localStorage.getItem(inboxKey);
+  const unread = inbox.findIndex(event => String(event.id) === readCount);
+  const unreadCount = unread === -1 ? inbox.length : unread;
+  useEffect(() => {
+    if (page !== "Уведомления" || !inbox.length) return;
+    const latest = String(inbox[0].id);
+    localStorage.setItem(inboxKey, latest);
+    setReadCounts(previous => previous[inboxKey] === latest ? previous : { ...previous, [inboxKey]: latest });
+  }, [page, inboxKey, inbox[0]?.id]);
   function reset() {
     generation.current++;
     setC(null);
@@ -335,6 +348,10 @@ export function Desk({ theme }) {
           ))}
         </nav>
         <div className="mrk-tools">
+          {logged && actor.role === "inspector" && <button type="button" onClick={() => navigate("Уведомления")}
+            aria-current={page === "Уведомления" ? "page" : undefined}>
+            Уведомления{unreadCount ? " (" + unreadCount + ")" : ""}
+          </button>}
           {demo && (
             <select
               aria-label="Учебный кабинет"
@@ -411,7 +428,7 @@ export function Desk({ theme }) {
           {(data?.directory || []).filter(t => t.inspector === actor.login).map(t => <details key={t.id}><summary>{t.name}</summary>
             <ul>{data.directory.filter(r => neighbors[t.id]?.includes(r.id)).map(r => <li key={r.id}>{r.name} · {r.inspectorName || "Инспектор не назначен"}</li>)}</ul></details>)}
           {!data?.directory?.some(t => t.inspector === actor.login) && <p>Вам пока не назначили территорию.</p>}
-          <h2>Изменения у соседей</h2>{data?.assignmentHistory?.length ? <AssignmentEvents events={data.assignmentHistory} directory={data.directory}/> : <p>Уведомлений пока нет.</p>}
+          <button type="button" onClick={() => navigate("Территории")}>Открыть карту территорий</button>
         </section>}
         {notice && <p role="status">{notice}</p>}
         {logged &&
@@ -436,8 +453,13 @@ export function Desk({ theme }) {
           <Inspectors api={api} token={token} demo={demo} />
         ) : page === "Карта" ? (
           <SystemicStatistics />
+        ) : page === "Уведомления" && logged && actor.role === "inspector" ? (
+          <section><h1>Уведомления</h1><h2>Изменения у соседей</h2>
+            {inbox.length ? <AssignmentEvents events={inbox} directory={data.directory} /> : <p>Уведомлений пока нет.</p>}
+          </section>
         ) : page === "Территории" ? (
           <TerritoryDesk directory={logged ? data?.directory || [] : pub} history={data?.assignmentHistory || []}
+            inspector={logged && actor.role === "inspector" ? actor.login : null}
             admin={logged && actor.role === "admin"}
             loadPeople={async () => demo ? [...Object.entries(demoPeople).map(([login,name]) => ({login,name})), ...demoProfiles()] : (await api("/inspectors", token)).people}
             transfer={async (t,person) => {

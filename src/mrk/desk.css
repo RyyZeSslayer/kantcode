@@ -961,3 +961,12 @@ html { -webkit-text-size-adjust:100%; }
 .mrk-profiles fieldset { min-width:0; border:1px solid var(--line); border-radius:12px; padding:15px; }
 .mrk-profiles fieldset legend { font-weight:750; padding:0 7px; }
 .mrk-profiles input { max-width:100%; }
+
+.mrk-territory-map {
+  width: 100%;
+  height: clamp(320px, 56vh, 640px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #dce8ee;
+  isolation: isolate;
+}

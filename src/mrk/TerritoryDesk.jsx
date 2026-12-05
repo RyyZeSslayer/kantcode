@@ -1,3 +1,4 @@
+import { TerritoryMap } from "./TerritoryMap.jsx";
 import React, { useEffect, useState } from "react";
 import { neighbors } from "./neighbors.js";
 
@@ -9,7 +10,7 @@ export function AssignmentEvents({ events, directory }) {
   </li>)}</ul>;
 }
 
-export function TerritoryDesk({ directory, history, admin, loadPeople, transfer }) {
+export function TerritoryDesk({ directory, history, admin, inspector, loadPeople, transfer }) {
   const [id, setId] = useState(directory[0]?.id || "");
   const [people, setPeople] = useState(null), [login, setLogin] = useState("");
   const [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
@@ -33,6 +34,7 @@ export function TerritoryDesk({ directory, history, admin, loadPeople, transfer 
     finally { setBusy(false); }
   }
   return <section className="mrk-stack"><h1>Территории и инспекторы</h1>
+    <TerritoryMap directory={directory} inspector={inspector} selected={t.id} onSelect={area => { if (!busy) setId(area); }} />
     <label>Округ или район<select value={t.id} disabled={busy} onChange={e => setId(e.target.value)}>
       {directory.map(r => <option value={r.id} key={r.id}>{r.name}</option>)}</select></label>
     <p>Ответственный: <strong>{t.inspectorName || "Инспектор не назначен"}</strong></p>
