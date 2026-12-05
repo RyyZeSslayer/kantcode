@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Icon } from "./Icon.jsx";
 import { Desk } from "./mrk/Desk.jsx";
-import "../styles.css";
+import "./styles.css";
 
 const themes = [
   ["light", "Светлая тема", "sun"],

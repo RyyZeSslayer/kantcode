@@ -3,6 +3,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { migrate, pool, directory, detail, lists, mutate } from "./store.js";
 import { makeDraft, planSlot } from "./intelligence.js";
 
+import { inspectorSession, inspectors, saveInspector } from "./inspectors.js";
+
 const accounts = JSON.parse(process.env.MRK_ACCOUNTS || "{}");
 const allowed = new Set(
   (process.env.FRONTEND_ORIGINS || "")
@@ -11,13 +13,17 @@ const allowed = new Set(
     .filter(Boolean),
 );
 const fail = (status, message) => Object.assign(Error(message), { status });
-function session(req) {
+async function session(req) {
   const match = /^Basic ([\w+/=]+)$/.exec(req.headers.authorization || "");
   const raw = match ? Buffer.from(match[1], "base64").toString("utf8") : "";
   const sep = raw.indexOf(":"),
     login = raw.slice(0, sep),
     secret = raw.slice(sep + 1);
   const account = Object.hasOwn(accounts, login) ? accounts[login] : null;
+  if (!account && sep > 0) {
+    const inspector = await inspectorSession(login, secret);
+    if (inspector) return inspector;
+  }
   const digest = (s) => createHash("sha256").update(s).digest();
   if (
     !account ||
@@ -73,7 +79,13 @@ const server = http.createServer(async (req, res) => {
           inspectorName,
         })),
       );
-    const actor = session(req);
+    const actor = await session(req);
+    if (path === "/api/mrk/inspectors") {
+      if (actor.role !== "admin") throw fail(403, "Только для администратора.");
+      if (req.method === "GET") return send({ people: await inspectors(accounts), directory: await directory() });
+      if (req.method === "POST") return send(await saveInspector(await body(req), accounts));
+      throw fail(405, "Метод недоступен.");
+    }
     if (path === "/api/mrk/cases" && req.method === "GET")
       return send({
         ...(await lists(actor, Number(url.searchParams.get("before")) || 0)),

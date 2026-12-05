@@ -230,3 +230,5 @@
   width: 18px;
   height: 18px;
 }
+.mrk label.mrk-area-choice { display: flex; align-items: center; gap: .6rem; padding: .25rem 0; }
+.mrk .mrk-area-choice input { width: auto; min-height: auto; }

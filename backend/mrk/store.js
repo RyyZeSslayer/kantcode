@@ -5,6 +5,7 @@ import { applyAction, createCase, summary } from "../../src/mrk/workflow.js";
 import { territories } from "../../src/mrk/territories.js";
 
 export const pool = mysql.createPool({
+  socketPath: process.env.MYSQL_SOCKET || undefined,
   host: process.env.MYSQL_HOST || "localhost",
   port: Number(process.env.MYSQL_PORT || 3306),
   user: process.env.MYSQL_USER,

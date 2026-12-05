@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SystemicStatistics } from "../SystemicStatistics.jsx";
 import { Icon } from "../Icon.jsx";
+import { Inspectors } from "./Inspectors.jsx";
 import { Case } from "./Case.jsx";
 import { dateOf, plusDays, status, overdueParties } from "./workflow.js";
 import {
@@ -292,6 +293,7 @@ export function Desk({ theme }) {
             ...(logged && actor.role === "inspector"
               ? ["Мои выезды", "Календарь"]
               : []),
+            ...(!demo && token && actor.role === "admin" ? ["Инспекторы"] : []),
             "Территории",
             "Карта",
           ].map((p) => (
@@ -326,6 +328,7 @@ export function Desk({ theme }) {
             <button
               onClick={() => {
                 reset();
+                setPage("Дела");
                 setToken("");
                 setData(null);
               }}
@@ -362,7 +365,9 @@ export function Desk({ theme }) {
               )
             );
           })()}
-        {page === "Карта" ? (
+        {page === "Инспекторы" && !demo && token && actor.role === "admin" ? (
+          <Inspectors api={api} token={token} />
+        ) : page === "Карта" ? (
           <SystemicStatistics />
         ) : page === "Территории" ? (
           <>
