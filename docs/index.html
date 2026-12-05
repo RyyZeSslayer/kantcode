@@ -251,6 +251,30 @@
   border-inline-start-color:#2f6bff!important;
 }
 
+/* Keep native demo-role dropdown text white, including hovered/selected items. */
+.shell.mrk .mrk-tools select,
+.shell.mrk .mrk-tools select:hover,
+.shell.mrk .mrk-tools select:focus {
+  color-scheme: dark;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
+.shell.mrk .mrk-tools select option,
+.shell.mrk .mrk-tools select option:hover,
+.shell.mrk .mrk-tools select option:focus,
+.shell.mrk .mrk-tools select option:checked {
+  background-color: #292121;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
+:root[data-theme="dark"] .shell.mrk .mrk-tools select option,
+:root[data-theme="dark"] .shell.mrk .mrk-tools select option:hover,
+:root[data-theme="dark"] .shell.mrk .mrk-tools select option:focus,
+:root[data-theme="dark"] .shell.mrk .mrk-tools select option:checked {
+  background-color: #222c40;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
 </style>
 </head><body style="margin:0"><div id="root"></div><script type="module">function demoStorage(name) {
   try {
