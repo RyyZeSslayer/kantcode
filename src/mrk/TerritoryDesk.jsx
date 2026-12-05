@@ -14,7 +14,7 @@ export function TerritoryDesk({ directory, history, admin, loadPeople, transfer 
   const [people, setPeople] = useState(null), [login, setLogin] = useState("");
   const [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
   const t = directory.find(row => row.id === id) || directory[0];
-  useEffect(() => { setPeople(null); setMessage(""); }, [id, t?.inspector]);
+  useEffect(() => { setPeople(null); setMessage(""); }, [id]);
   if (!t) return <p>Территории загружаются…</p>;
   const adjacent = directory.filter(row => neighbors[t.id]?.includes(row.id));
   const events = history.filter(e => e.area === t.id);

@@ -441,8 +441,12 @@ export function Desk({ theme }) {
             admin={logged && actor.role === "admin"}
             loadPeople={async () => demo ? [...Object.entries(demoPeople).map(([login,name]) => ({login,name})), ...demoProfiles()] : (await api("/inspectors", token)).people}
             transfer={async (t,person) => {
-              if (demo) transferDemo(demoDirectory, t.id, t.inspector, person);
-              else await api("/assignments", token, { area: t.id, previous: t.inspector, login: person?.login || null });
+              if (demo) {
+                transferDemo(demoDirectory, t.id, t.inspector, person);
+                setData(demoList(actor));
+                return;
+              }
+              await api("/assignments", token, { area: t.id, previous: t.inspector, login: person?.login || null });
               setTick(n => n + 1);
             }}/>
         ) : !logged ? (

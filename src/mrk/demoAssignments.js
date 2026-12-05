@@ -1,8 +1,12 @@
 import { neighbors } from "./neighbors.js";
 const key = "mrk.demo.assignments.v1";
 export function demoProfiles() {
-  const value = JSON.parse(localStorage.getItem("mrk.demo.inspector-profiles.v1") || "[]");
-  return Array.isArray(value) ? value.filter(p => p && typeof p.login === "string" && typeof p.name === "string") : [];
+  try {
+    const value = JSON.parse(localStorage.getItem("mrk.demo.inspector-profiles.v1") || "[]");
+    return Array.isArray(value) ? value.filter(p => p && typeof p.login === "string" && typeof p.name === "string") : [];
+  } catch {
+    return [];
+  }
 }
 function state() {
   return JSON.parse(localStorage.getItem(key) || '{"owners":{},"history":[]}');
