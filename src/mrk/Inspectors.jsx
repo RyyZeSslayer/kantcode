@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { territories } from "./territories.js";
 
 function LiveInspectorProfiles({ api, token }) {
   const [data, setData] = useState(null);
@@ -59,7 +60,8 @@ function LiveInspectorProfiles({ api, token }) {
           <label>Логин<input name="login" required maxLength={100} pattern="[a-z0-9][a-z0-9._\-]*" title="Строчные латинские буквы и цифры, после первого знака также точка, дефис и подчёркивание" autoComplete="off" /></label>
           <label>Пароль для входа · ровно 8 символов<input name="password" type="password" required pattern=".{8}" autoComplete="new-password" /></label>
         </>}
-        <fieldset><legend>Округа</legend>
+        <fieldset><legend>Округ / территория инспектора</legend>
+          <p className="mrk-sub">Отметьте один или несколько округов, которые будут закреплены за инспектором. Занятые другими инспекторами округа недоступны.</p>
           {data.directory.map(t => <label key={t.id} className="mrk-area-choice">
             <input type="checkbox" checked={areas.includes(t.id)} disabled={Boolean(t.inspector && t.inspector !== selected)}
               onChange={e => setAreas(e.target.checked ? [...areas, t.id] : areas.filter(id => id !== t.id))} />
@@ -96,6 +98,7 @@ function DemoInspectorProfiles() {
     const fields = new FormData(form);
     const name = String(fields.get("name") || "").trim();
     const login = String(fields.get("login") || "").trim().toLowerCase();
+    const district = String(fields.get("district") || "");
     if (!name || !validLogin.test(login)) {
       setMessage("Укажите имя и корректный логин латинскими буквами.");
       return;
@@ -104,7 +107,11 @@ function DemoInspectorProfiles() {
       setMessage("Этот логин уже используется.");
       return;
     }
-    const next = [...profiles, { name, login }];
+    if (!territories.some(t => t.id === district)) {
+      setMessage("Выберите округ инспектора.");
+      return;
+    }
+    const next = [...profiles, { name, login, district }];
     try {
       localStorage.setItem(demoKey, JSON.stringify(next));
       setProfiles(next);
@@ -134,6 +141,13 @@ function DemoInspectorProfiles() {
             <label>Логин
               <input name="login" required maxLength={100} pattern="[a-z0-9][a-z0-9._\\-]*" autoCapitalize="none" autoComplete="off" placeholder="ivanov.i" />
             </label>
+            <label>Округ инспектора
+              <select name="district" required defaultValue="">
+                <option value="" disabled>Выберите округ</option>
+                {territories.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </label>
+            <p className="mrk-sub">В деморежиме округ сохраняется как информация профиля и не меняет реальные назначения.</p>
             <button type="submit" className="primary">+ Создать профиль</button>
           </form>
           {message && <p role="status">{message}</p>}
@@ -144,6 +158,7 @@ function DemoInspectorProfiles() {
             <ul className="mrk-profile-list">
               {profiles.map(p => <li key={p.login}>
                 <strong>{p.name}</strong><small>Логин: {p.login}</small>
+                <small>Округ: {territories.find(t => t.id === p.district)?.name || "Не указан"}</small>
                 <span>Учебный профиль</span>
               </li>)}
             </ul>
